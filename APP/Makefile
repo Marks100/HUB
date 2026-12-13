@@ -391,7 +391,8 @@ test_clean:
 	elif [ -f test/unit_tests/$*.c ]; then \
 	  ( cd test && ceedling --project=$(UNIT_TEST_YML) gcov:$*.c ) && $(MAKE) cov_report; \
 	else \
-	  ( cd test && ceedling --project=$(SW_TEST_YML) test:$*.c ); \
+	  rc=0; ( cd test && ceedling --project=$(SW_TEST_YML) test:$*.c ) || rc=$$?; \
+	  $(MAKE) --no-print-directory test_report; exit $$rc; \
 	fi
 
 # All unit tests: the common modules' (xCOMMON_MODULES/test/unit_tests), run by their own Makefile, then APP's own
@@ -402,10 +403,17 @@ test_unit_all:
 	@cd test && ceedling --project=$(UNIT_TEST_YML) gcov:all
 	@$(MAKE) cov_report
 
+# The dark PASS/FAIL page, written beside Ceedling's own tests_report.html from the same run's JUnit file
+# (scripts/test_report). A problem making it never fails the tests: the run's exit code is the tests' own.
+SW_TEST_JUNIT_XML := test/build/artifacts/test/junit_tests_report.xml
+.PHONY: test_report
+test_report:
+	@ruby ../scripts/test_report $(SW_TEST_JUNIT_XML) --title "HUB software tests" || echo "--> test_report failed"
+
 # All software tests (no coverage: see %.test)
 test_sw_all:
 	@echo "Running all software tests"
-	@cd test && ceedling --project=$(SW_TEST_YML) test:all
+	@rc=0; ( cd test && ceedling --project=$(SW_TEST_YML) test:all ) || rc=$$?; $(MAKE) --no-print-directory test_report; exit $$rc
 
 ####################################################################################################
 #                                  Doxygen targets & rules                                         #
