@@ -8,7 +8,7 @@
       "cwd": "${workspaceFolder}",
       "executable": "RF_HUB_APP_BM_combined.hex",
       "showDevDebugOutput": "raw",
-      "gdbPath": "C:\\SVN_source\\Tools\\gcc-arm\\10.3.0\\bin\\arm-none-eabi-gdb.exe",
+      "gdbPath": "C:\\SVN_source\\Tools\\GCC\\arm-none-eabi\\10.3.1\\bin\\arm-none-eabi-gdb.exe",
       "loadFiles": [
         "APP/Build_output/APP_BM_combined.hex"
       ],
@@ -60,7 +60,7 @@
       "environment": [],
       "externalConsole": false,
       "MIMode": "gdb",
-      "miDebuggerPath": "C:/SVN_source/Tools/MinGW/mingw32_v15.2/bin/gdb.exe",
+      "miDebuggerPath": "C:/SVN_source/Tools/GCC/mingw32/15.2.0/bin/gdb.exe",
       "setupCommands": [
         {
           "description": "Enable pretty-printing for gdb",

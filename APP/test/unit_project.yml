@@ -98,7 +98,7 @@
 # The 32-bit MinGW first on the PATH on Windows (TTLD); on CI TTLD is unset and the system gcc with gcc-multilib is used
 :environment:
   - :path:
-    - "#{ENV['TTLD']}/MinGW/mingw32_v15.2/bin"
+    - "#{ENV['TTLD']}/GCC/mingw32/15.2.0/bin"
     - "#{ENV['PATH']}"
 
 :tools:

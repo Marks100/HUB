@@ -178,7 +178,7 @@
 
 :environment:
   - :path:
-    - "#{ENV['TTLD']}/MinGW/mingw32_v15.2/bin"
+    - "#{ENV['TTLD']}/GCC/mingw32/15.2.0/bin"
     - "#{ENV['PATH']}"
 
 :tools:

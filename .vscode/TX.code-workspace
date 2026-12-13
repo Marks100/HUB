@@ -176,7 +176,7 @@
 			"flash_driver.h": "c",
 			"fls.h": "c"
 		},
-		"cortex-debug.gdbPath": "C:\\SVN_source\\Tools\\gcc-arm\\10.3.0\\bin\\arm-none-eabi-gdb.exe",
+		"cortex-debug.gdbPath": "C:\\SVN_source\\Tools\\GCC\\arm-none-eabi\\10.3.1\\bin\\arm-none-eabi-gdb.exe",
 		"cortex-debug.JLinkGDBServerPath": "C:\\SVN_source\\Tools\\SEGGER\\Jlink_V768b\\JLinkGDBServer.exe",
 		"git.ignoreLimitWarning": true
 	}
