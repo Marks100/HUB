@@ -4,9 +4,10 @@
 *
 *   \details    WDGM (xCOMMON) grants the watchdog's trigger condition (a credit) only while every supervised entity (SE) below reports its checkpoint as often as expected.
 *               The SEs are the schedule rows that matter, each reporting in its wrapper in SCHED_config.c; WDGM_tick() is the last row.
-*               The hardware watchdog (the STM32 IWDG, WDG_HW_STM32) is kicked from TIM2, a periodic timer (HAL_TIM2_start_periodic_ms(): the GPT), which
-*               WDGM starts and which spends the credit: the kicks come at the timer's rate and stop when the credit runs out. This file is
-*               everything the project knows about it: the driver's functions, its configuration, and how its timer is started.
+*               The hardware watchdog (the STM32 IWDG, WDG_HW_STM32) is a device of WDGM, with its own driver, configuration and credit: its driver kicks it
+*               from TIM2, a periodic timer (HAL_TIM2_start_periodic_ms(): the GPT), which the driver starts and which spends the credit. The kicks come at
+*               the timer's rate and stop when the credit runs out. This file is everything the project knows about it: its driver, its configuration,
+*               and how its timer is started. A second watchdog (an SBC's) is one more device.
 */
 #ifndef WDGM_CONFIG_H
 #define WDGM_CONFIG_H
