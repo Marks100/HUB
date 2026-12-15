@@ -19,7 +19,7 @@ FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same so
   `RELEASE=y` is the size-optimised build. The signing secret `Tool_cfg/SigningKeys/hmac_secret.txt` is not in the repo (`openssl rand -hex 32`); CI uses the `HMAC_SECRET` secret.
 - `Common_Src/image.mk` is how BM, FBL and APP are built (compile, link, pad, CRC, sign, memory report); each image's Makefile only lists its sources and options. Every flash and RAM address is set once, in
   `Common_Src/MEMORY_MAP/memory_map.ld`, which the three linker scripts INCLUDE. Not in it, because C and make cannot read a linker symbol: `NVM_BASE_ADDRESS` (`PROJ_config.h`) and the dataset table (`DATASET_config.h`, `APP/Makefile`).
-- A change of flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything (`Build/<variant>/build_flags.txt`).
+- A change of flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything (`build_flags.txt` of each build folder). BM and FBL are the same for every board: built once into their own `Build/` (no variant, no `-DHW_VARIANT`), as in Robak and Sleepy Sensor; only the APP has `Build/<variant>/`. No BM or FBL code may depend on `HW_VARIANT`.
 - CI (`.github/workflows/ci.yml`) builds, runs the unit and software tests, commits the badges and the memory charts, and runs the SMI.
 
 ## Tests

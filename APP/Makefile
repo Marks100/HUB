@@ -8,6 +8,10 @@ include ../Common_Src/rules.mk
 
 .DEFAULT_GOAL := all
 
+# The board is the APP's alone (rules.mk): its own build folder per variant, and the define. BM and FBL are built once for every board, into their own Build/.
+BUILD_OUT_DIR := Build/$(HW_VARIANT)
+CFLAGS        += -DHW_VARIANT=$(HW_VARIANT)
+
 ####################################################################################################
 # Project Configuration
 ####################################################################################################
@@ -63,8 +67,8 @@ DATASET_TYRE_PRESSURES_ID    := 0x54595245
 DATASET_TYRE_PRESSURES_HEX   := $(BUILD_OUT_DIR)/DATASET_TYRE_PRESSURES_signed.hex
 
 # The images of the other two stages, and the one file that holds all of them: what a programmer flashes on a blank part
-BM_IMAGE                     := ../BM/$(BUILD_OUT_DIR)/BM.hex
-FBL_IMAGE                    := ../FBL/$(BUILD_OUT_DIR)/FBL_signed.hex
+BM_IMAGE                     := ../BM/Build/BM.hex
+FBL_IMAGE                    := ../FBL/Build/FBL_signed.hex
 COMBINED_IMAGE               := $(BUILD_OUT_DIR)/BM_FBL_APP_combined.hex
 
 # EOL (End-of-Line) data injection
@@ -110,7 +114,7 @@ MUX_DBC_OUTPUT  := ../Tool_cfg/DBC/mux_debug.dbc
 ####################################################################################################
 #                                  Hardware Variant Targets                                        #
 ####################################################################################################
-# Each variant builds into its own Build/<VARIANT> of APP, BM and FBL.
+# Each variant builds the APP into its own Build/<VARIANT>. BM and FBL are the same for every board: built once, into their own Build/.
 #   app_build            APP only, every variant
 #   all                  everything for every variant: BM, FBL, APP, the dataset, the combined image and the flash pack
 #   variant_<name>       everything for the one variant

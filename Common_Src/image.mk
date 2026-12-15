@@ -4,7 +4,7 @@
 #  The image's Makefile includes ../Common_Src/rules.mk, sets the variables below, then includes this file, and adds only what is its own
 #  (its target names, autoversion, the APP's variants, datasets, full image, flash pack, tests and release package).
 #
-#    IMAGE                 BM, FBL or APP: the name of the outputs (Build/<HW_VARIANT>/<IMAGE>.elf, .hex, .bin, .map)
+#    IMAGE                 BM, FBL or APP: the name of the outputs (<BUILD_OUT_DIR>/<IMAGE>.elf, .hex, .bin, .map)
 #    IMAGE_C_SRCS          the image's own C sources (the project's, Common_Src's and xCOMMON_MODULES')
 #    IMAGE_MCAL_C_SRCS     the vendored ST StdPeriph sources it uses. Their folders are its MCAL header path
 #    IMAGE_INCLUDES        -I options for its own sources (the MCAL's are added here, as -isystem)
@@ -18,12 +18,13 @@
 #    IMAGE_SIGN_KEY        with IMAGE_HEADER: the key the CRC hex is signed with (app_signer), into <IMAGE>_signed.hex, which is then the
 #    IMAGE_SIGN_ALGORITHM  image to flash. The algorithm must be the one BM verifies with
 #    IMAGE_PRE_COMPILE     targets made before any of its sources is compiled (the autoversion header, BM's secret header)
+#    IMAGE_BOARD           what its banner says it is built for (the APP's HW_VARIANT by default; BM and FBL: every board)
 #    IMAGE_PIE_SKIP        regions left out of its memory pie chart
-#    IMAGE_CLEAN_EXTRA     files its clean deletes besides Build/<HW_VARIANT>
+#    IMAGE_CLEAN_EXTRA     files its clean deletes besides its BUILD_OUT_DIR
 #
 #  Targets: image_build, image_clean, image_rebuild, memory_stats, memory_pie_chart, object_stats
 #  A change of compiler or linker flags (RELEASE=y, HW_VARIANT=..., FBL_OPTIMISATION=...) rebuilds everything: they are kept in
-#  Build/<HW_VARIANT>/build_flags.txt, which every object depends on.
+#  <BUILD_OUT_DIR>/build_flags.txt, which every object depends on.
 ####################################################################################################
 .SUFFIXES: .c .o .d
 SHELL       := /bin/bash
@@ -32,6 +33,8 @@ SHELL       := /bin/bash
 # Common_Src/MEMORY_MAP: one level up from the image's folder
 MEMORY_MAP_DIR := ../Common_Src/MEMORY_MAP
 MEMORY_MAP_LD  := $(MEMORY_MAP_DIR)/memory_map.ld
+
+IMAGE_BOARD ?= $(HW_VARIANT)
 
 OBJ_DIR      := $(BUILD_OUT_DIR)/obj
 MCAL_OBJ_DIR := $(OBJ_DIR)/mcal
@@ -116,7 +119,7 @@ $(IMAGE_FLAGS_FILE): FORCE
 image_build:
 	@echo ""
 	@echo "======================================================================"
-	@echo "                    Building $(IMAGE) for $(HW_VARIANT), $(JOBS) cores "
+	@echo "                    Building $(IMAGE) for $(IMAGE_BOARD), $(JOBS) cores "
 	@echo "======================================================================"
 	@echo ""
 	@mkdir -p $(BUILD_OUT_DIR)
@@ -183,7 +186,7 @@ $(MEM_LINKER_SCRIPT): $(IMAGE_LINKER_SCRIPT) $(MEMORY_MAP_LD)
 memory_stats: $(IMAGE_ELF) $(MEM_LINKER_SCRIPT)
 	@echo ""
 	@echo "======================================================================"
-	@echo "                    $(IMAGE) memory usage for $(HW_VARIANT)"
+	@echo "                    $(IMAGE) memory usage for $(IMAGE_BOARD)"
 	@echo "======================================================================"
 	@$(BUILD_ENV_BIN)/memory_analyser_stm32 $(IMAGE_MAP) $(IMAGE_ELF) $(MEM_LINKER_SCRIPT) --out $(MEM_OUTPUT_FILE) --csv $(MEM_CSV_FILE)
 	@ruby $(BUILD_ENV_BIN)/memory_pie_chart $(MEM_CSV_FILE) --output $(MEM_PIE_FILE) --title "$(PROJECT_TITLE) $(IMAGE) memory usage" $(if $(IMAGE_PIE_SKIP),--skip $(IMAGE_PIE_SKIP)) || echo "--> memory_pie_chart failed"

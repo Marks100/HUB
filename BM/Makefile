@@ -4,6 +4,9 @@
 # What BM is built from. How an image is built (compile, link, hex, memory report, clean) is ../Common_Src/image.mk, the same for BM, FBL and APP.
 include ../Common_Src/rules.mk
 
+# The same for every board: built once into Build/ (rules.mk), whatever HW_VARIANT says, which they are not given
+IMAGE_BOARD         := every board
+
 .DEFAULT_GOAL := bm_build
 
 IMAGE               := BM
