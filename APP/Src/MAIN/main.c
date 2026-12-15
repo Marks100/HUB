@@ -11,7 +11,6 @@
 #include "RNG.h"
 #include "WDG.h"
 #include "WDGM_config.h"
-#include "stm32f10x_dbgmcu.h"
 #include "DBG_MGR.h"
 #include "BTN_MGR.h"
 #include "ROTARY_MGR.h"
@@ -157,8 +156,7 @@ void app_main( void )
 
    /* The watchdog last, once the slow init is done. WDGM (the last row of the schedule) grants it credit every cycle, and TIM2 (the GPT) kicks it,
       at its own rate, while there is credit: the first grant must come within wdg_cfg_s.timeout_ms of this.
-      It stops while a debugger halts the core: the IWDG otherwise runs on, and a halt of more than the timeout would reset the part. */
-   DBGMCU_Config( DBGMCU_IWDG_STOP, ENABLE );
+      wdg_cfg_s.stop_in_debug holds it while a debugger halts the core. */
    (void)WDG_init( &wdg_cfg_s );
    (void)WDGM_init( &wdgm_hub_cfg_s );    /* a configuration that cannot be supervised is refused and never grants credit: the part resets */
    HAL_TIM2_init();

@@ -148,9 +148,11 @@ const ERX_MGR_init_st app_erx_mgr_init_s =
 /***************************************************************************************************
 **                              WDG                                                               **
 ***************************************************************************************************/
-const WDG_HW_STM32_config_st wdg_cfg_s =
+const WDG_cfg_st wdg_cfg_s =
 {
-    .timeout_ms = 5000u
+    .timeout_ms    = 5000u,
+    .window_ms     = 0u,
+    .stop_in_debug = TRUE       /* a debugger halt longer than the timeout must not reset the part */
 };
 
 #if ( HW_VARIANT == SUPER_PILL )

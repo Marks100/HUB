@@ -44,9 +44,8 @@ const WDGM_cfg_st wdgm_hub_cfg_s =
     .se_table       = wdgm_hub_se_table_s,
     .num_se         = (u8_t)HUB_SE_COUNT,
     .grace_cycles   = HUB_SE_GRACE_CYCLES,
-    .set_trigger_condition_func_p = WDG_set_trigger_condition,
-    .trigger_condition_ms         = WDGM_HUB_TRIGGER_CONDITION_MS,
-    .expired_func_p               = NULL_P
+    .trigger_condition_ms = WDGM_HUB_TRIGGER_CONDITION_MS,
+    .expired_func_p       = NULL_P
 };
 
 /***************************************************************************************************
