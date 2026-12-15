@@ -14,7 +14,7 @@
 #                       of these, so the project's own headers win over xCOMMON_MODULES/cfg as they do in
 #                       the firmware build
 #
-#  The flags are COMMON_CFLAGS and APP_CFLAGS from rules.mk, the same ones the firmware uses, plus HOST_CFLAGS below.
+#  The flags are COMMON_CFLAGS and APP_CFLAGS from Common_Src/rules.mk, the same ones the firmware uses, plus HOST_CFLAGS below.
 #
 #  The STM32 is xCOMMON_MODULES/test/support/VHW_STM32F10X: its folder is first in lib_includes.txt, ahead of
 #  the real stm32f10x.h / core_cm3.h / nvic_driver.h, and the SPL files (except misc.c and fsmc) are its host
@@ -34,7 +34,7 @@
 
 ROOT := ../../..
 
-include $(ROOT)/rules.mk
+include $(ROOT)/Common_Src/rules.mk
 
 # The output goes to ../build/artifacts, with Ceedling's own. Ceedling checks a library's folder exists when it
 # loads its project file, before any build hook could create it - see the Makefile that runs the tests.

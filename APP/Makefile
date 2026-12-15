@@ -1,43 +1,57 @@
 ####################################################################################################
-#                                  Configuration Variables                                         #
+#                              APP - HUB application build system (STM32F103C8)                    #
 ####################################################################################################
-.SUFFIXES: .c .S .o .d
-SHELL := /bin/bash
-.SHELLFLAGS := -ec -o pipefail
-
+# What the APP is built from (sources.mk), its hardware variants, datasets, combined image, flash pack, tests and release package.
+# How an image is built (compile, link, hex, CRC, signing, memory report, clean) is ../Common_Src/image.mk, the same for BM, FBL and APP.
 include ../Tool_cfg/GMSL/gmsl
-include ../rules.mk
+include ../Common_Src/rules.mk
+
+.DEFAULT_GOAL := all
 
 ####################################################################################################
 # Project Configuration
 ####################################################################################################
 PROJECT_NAME                 := APP
-VERSION                      := $(subst .,_,$(shell sVersion -l --yml project.yml))
+VERSION                      := $(subst .,_,$(shell $(BUILD_ENV_BIN)/sVersion -l --yml project.yml))
 export VERSION
 
-####################################################################################################
-# Directory Structure
-####################################################################################################
-APP_SRC_DIRS                 := Src
-APP_LINKER_SCRIPT            := linker_script/STM32F103C8_flash.ld
-APP_OBJ_DIR                  := $(BUILD_OUT_DIR)/obj
-COMMON_OBJ_DIR               := $(BUILD_OUT_DIR)/obj/common
-MCAL_OBJ_DIR                 := $(BUILD_OUT_DIR)/obj/mcal
+IMAGE                        := APP
+IMAGE_LINKER_SCRIPT          := linker_script/STM32F103C8_flash.ld
+IMAGE_PRE_COMPILE            := autoversion
+IMAGE_PIE_SKIP               := Shared
+AUTOVERSION_FILE             := Src/autoversion.h
+IMAGE_CLEAN_EXTRA            := $(AUTOVERSION_FILE)
+
+# BM validates the APP: the xCOMMON HEADER.h header at the start of its region, the CRC of [code start, code end] and a signature over it
+# (image.mk). The addresses are memory_map.ld's, read from the ELF.
+# SIGN_ALGORITHM must match whatever key/secret type the signing key actually is (see BuildEnv/xBuildEnv/bin/app_signer --help for the ecdsa-p256/
+# ed25519/hmac-sha256 options). BM currently verifies with HMAC-SHA256 (BM/Src/bm_main.c, secure_boot_hmac_secret.h): these two must stay in
+# lockstep with it and with FBL/Makefile, or every image signs with a scheme BM rejects at boot.
+IMAGE_HEADER                 := app
+IMAGE_SIGN_ALGORITHM         := hmac-sha256
+IMAGE_SIGN_KEY               := ../Tool_cfg/SigningKeys/hmac_secret.txt
+
+# RELEASE=y builds the size-optimised image, a plain make is debuggable (-Og keeps variables live and control flow in source order). The vendored MCAL stays -Os either way.
+ifeq ($(RELEASE),y)
+    IMAGE_OPTIMISATION       := -Os
+else
+    IMAGE_OPTIMISATION       := -Og
+endif
+
+# FAULT_MGR slot cap, CANTP frame size (rules.mk): the APP's, and the test library's too
+CFLAGS                       += $(APP_CFLAGS)
+
+RELEASE_PACKAGE_NAME         := $(RELEASE_PACKAGE_BASE_DIR)/$(PROJECT_TYPE)_$(VERSION)
 
 ####################################################################################################
-# Output Files
+# Output files, beside the image's (image.mk)
 ####################################################################################################
-OUTPUT_NAME                  := $(BUILD_OUT_DIR)/$(PROJECT_NAME)
-APP_ELF_FILE                 := $(OUTPUT_NAME).elf
-APP_MAP_FILE                 := $(OUTPUT_NAME).map
-APP_HEX_FILE                 := $(OUTPUT_NAME).hex
-APP_BIN_FILE                 := $(OUTPUT_NAME).bin
-APP_SREC_FILE                := $(OUTPUT_NAME).srec
-APP_HEX_WITH_CRC_FILE        := $(OUTPUT_NAME)_with_CRC.hex
-APP_HEX_SIGNED_FILE          := $(OUTPUT_NAME)_signed.hex
-APP_S19_SIGNED_FILE          := $(OUTPUT_NAME)_signed.s19
+APP_SREC_FILE                := $(BUILD_OUT_DIR)/$(IMAGE).srec
+APP_S19_SIGNED_FILE          := $(BUILD_OUT_DIR)/$(IMAGE)_signed.s19
+
 # The datasets: one block each, built completely by its own script (see the dataset target). The script is given the dataset's source,
-# where it starts (its header) and where it ends (its last byte), and its id. These must be the ones in Common_Src/DATASET_CFG/DATASET_config.h.
+# where it starts (its header) and where it ends (its last byte), and its id. These must be the ones in Common_Src/DATASET_CFG/DATASET_config.h
+# (and the dataset region of Common_Src/MEMORY_MAP/memory_map.ld).
 # A new dataset adds its own block here, its own target under `dataset`, and its signed file to the combined image (variant_image).
 
 # DATASET0: the tyre pressure table
@@ -47,55 +61,8 @@ DATASET_TYRE_PRESSURES_START := 0x0801E800
 DATASET_TYRE_PRESSURES_END   := 0x0801F7FF
 DATASET_TYRE_PRESSURES_ID    := 0x54595245
 DATASET_TYRE_PRESSURES_HEX   := $(BUILD_OUT_DIR)/DATASET_TYRE_PRESSURES_signed.hex
-OBJECT_SIZE_FILE             := $(BUILD_OUT_DIR)/object_sizes.txt
-APP_COMPILER_OUTPUT          := $(BUILD_OUT_DIR)/compiler_warnings.txt
-APP_MEM_OUTPUT_FILE          := $(BUILD_OUT_DIR)/memory_analysis.txt
-APP_MEM_CSV_FILE             := $(BUILD_OUT_DIR)/memory_analysis.csv
-# The objects to link, in a response file: all of them on the command line is close to the length the shell here allows,
-# and a longer output directory (Build/<VARIANT>/) goes over it
-LINK_OBJECT_LIST             := $(BUILD_OUT_DIR)/link_objects.rsp
-AUTOVERSION_FILE             := Src/autoversion.h
-RELEASE_PACKAGE_NAME         := $(RELEASE_PACKAGE_BASE_DIR)/$(PROJECT_TYPE)_$(VERSION)
 
-# Flash layout - must match the linker scripts in BM/, FBL/, APP/. Change a size in all three.
-# STM32F103C8T6: 128KB at 0x08000000 (a "C8" is 64KB nominal but 128KB silicon, confirmed by reading
-# F_SIZE at 0x1FFFF7E0). BM=8KB  FBL=24KB  APP=89KB  VPM=1KB  DATASETS=4KB (DATASET_config.h)  NVM=2KB.
-# The top 2KB (0x0801F800-0x0801FFFF) is the NVM_GEN2 pages, fixed in Common_Src/PROJ_CONFIG/PROJ_config.h:
-# APP and DATASET0 must stay below them. FBL and APP share those pages, see NVM_GEN2/README.md.
-# DATASET0 is downloaded through FBL and validated by BM at boot.
-BM_FLASH_START               := 0x08000000
-BM_FLASH_SIZE                := 0x2000
-BM_FLASH_END                 := $(shell printf '0x%08X' $$(( $(BM_FLASH_START) + $(BM_FLASH_SIZE) - 1 )))
-
-FBL_FLASH_START               := $(shell printf '0x%08X' $$(( $(BM_FLASH_START) + $(BM_FLASH_SIZE) )))
-FBL_FLASH_SIZE                := 0x6000
-FBL_FLASH_END                 := $(shell printf '0x%08X' $$(( $(BM_FLASH_START) + $(BM_FLASH_SIZE) + $(FBL_FLASH_SIZE) - 1 )))
-
-APP_FLASH_START               := $(shell printf '0x%08X' $$(( $(BM_FLASH_START) + $(BM_FLASH_SIZE) + $(FBL_FLASH_SIZE) )))
-APP_FLASH_SIZE                := 0x16400
-APP_FLASH_END                 := $(shell printf '0x%08X' $$(( $(BM_FLASH_START) + $(BM_FLASH_SIZE) + $(FBL_FLASH_SIZE) + $(APP_FLASH_SIZE) - 1 )))
-
-# One past APP_FLASH_END - the exclusive upper bound srec_cat's -fill wants. See the padding step in
-# $(APP_ELF_FILE)'s recipe below for why the built hex is padded to the whole region.
-APP_FLASH_LIMIT               := $(shell printf '0x%08X' $$(( $(APP_FLASH_START) + $(APP_FLASH_SIZE) )))
-
-# The variant parameter page (VPM_COMMON.h, VPM_config.h): after APP, before DATASET0. Nothing signs or downloads it - APP keeps writes for it in the NVM
-# and the FBL makes them at the next start - so it is not in any image and stays blank (0xFF) until the first write.
-VPM_FLASH_START              := $(shell printf '0x%08X' $$(( $(BM_FLASH_START) + $(BM_FLASH_SIZE) + $(FBL_FLASH_SIZE) + $(APP_FLASH_SIZE) )))
-VPM_FLASH_SIZE               := 0x400
-VPM_FLASH_END                := $(shell printf '0x%08X' $$(( $(VPM_FLASH_START) + $(VPM_FLASH_SIZE) - 1 )))
-
-
-APP_HEADER_ADDR               := $(APP_FLASH_START)
-APP_CODE_START                := $(shell printf '0x%08X' $$(( $(APP_FLASH_START) + 0x100 )))
-APP_CODE_END                  := $(APP_FLASH_END)
-
-# Must match what BM's hardware CRC peripheral actually computes, not just be "a CRC32" - see
-# app_crc_injector's --crc-type help text and xCOMMON_MODULES/Src/CHKSUM/CRC_HW_STM32F103.c.
-# STM32F1's CRC unit has no reflect/complement capability, unlike S32K144's (which is configured
-# to match plain crc32 - see CRC_HW_S32K144.c), so this target needs its own algorithm.
-APP_CRC_TYPE                 := stm32-hw-crc32
-
+# The images of the other two stages, and the one file that holds all of them: what a programmer flashes on a blank part
 BM_IMAGE                     := ../BM/$(BUILD_OUT_DIR)/BM.hex
 FBL_IMAGE                    := ../FBL/$(BUILD_OUT_DIR)/FBL_signed.hex
 COMBINED_IMAGE               := $(BUILD_OUT_DIR)/BM_FBL_APP_combined.hex
@@ -103,13 +70,6 @@ COMBINED_IMAGE               := $(BUILD_OUT_DIR)/BM_FBL_APP_combined.hex
 # EOL (End-of-Line) data injection
 EOL_CONFIG                   := ../Tool_cfg/EOL/eol_config.yml
 EOL_INJECTOR                 := ../Tool_cfg/EOL/inject_eol_data
-
-# Signing keys - SIGN_ALGORITHM must match whatever key/secret type SIGNING_KEY actually is
-# (see BuildEnv/xBuildEnv/bin/app_signer --help for the ecdsa-p256/ed25519/hmac-sha256 options).
-# BM currently verifies with HMAC-SHA256 (see BM/Src/bm_main.c/secure_boot_hmac_secret.h) - these
-# two must stay in lockstep, or every APP build signs with a scheme BM will reject at boot.
-SIGN_ALGORITHM               := hmac-sha256
-SIGNING_KEY                  := ../Tool_cfg/SigningKeys/hmac_secret.txt
 FINAL_IMAGE_WITH_EOL         := $(BUILD_OUT_DIR)/BM_FBL_APP_with_EOL.hex
 
 # Flash pack
@@ -119,87 +79,26 @@ FLASH_PACK_SEEDKEY           := ../Tool_cfg/CANFLASH/seedkeydll/seedkey.dll
 FLASH_PACK_OUTPUT            := $(BUILD_OUT_DIR)/$(PROJECT_NAME)_$(VERSION).flashpack
 
 ####################################################################################################
-# Local build-tool paths (avoids relying on which project's BuildEnv is first on PATH)
+# Sources
 ####################################################################################################
-BUILD_ENV_BIN                := ../BuildEnv/xBuildEnv/bin
+# The APP's sources and include paths: sources.mk
+include sources.mk
+IMAGE_C_SRCS                 := $(APP_FW_SRCS)
+IMAGE_MCAL_C_SRCS            := $(APP_MCAL_SRCS)
+IMAGE_INCLUDES               := $(APP_INCLUDES)
 
-####################################################################################################
-# MCAL Sources (from xCOMMON_MODULES)
-####################################################################################################
-MCAL_STM32_DIR               := ../xCOMMON_MODULES/Src/MCAL/stm32
-MCAL_SRC_DIR                 := $(MCAL_STM32_DIR)/stm32f10x
-# STM32F103C8T6 is medium-density — exclude low-density (ld) and high-density (hd) startup variants
-MCAL_C_SRCS                  := $(shell find $(MCAL_SRC_DIR) -type f -name '*.c' ! -name 'startup_stm32f10x_ld.c' ! -name 'startup_stm32f10x_hd.c')
-MCAL_S_SRCS                  := $(shell find $(MCAL_SRC_DIR) -type f \( -name '*.S' -o -name '*.s' \))
-MCAL_INCLUDES                := $(addprefix -I ,$(shell find $(MCAL_SRC_DIR) $(MCAL_STM32_DIR)/cmsis_core -type d)) \
-                                -I ../xCOMMON_MODULES/Src/MCAL
-
-####################################################################################################
-# Source File Discovery
-####################################################################################################
-APP_C_SRCS                   := $(shell find $(APP_SRC_DIRS) -type f -name '*.c')
-APP_S_SRCS                   := $(shell find $(APP_SRC_DIRS) -type f -name '*.S')
-# FREERTOS (the shared tree, which APP does not use) is left out of the sources and the include paths
-COMMON_SRCS                  := $(shell find $(COMMON_SRC_DIRS) -type f -name '*.c' ! -path '*/test/*' ! -path '*/MCAL/*' ! -path '*/CRYPTO/*' ! -path '*/xCOMMON_MODULES/cfg/*' ! -path '*/FREERTOS/*')
-
-# Include paths - add "-I" prefix to all discovered directories
-# Exclude MCAL subdirs from the broad search; their headers come exclusively from MCAL_INCLUDES
-INCLUDES                     := $(addprefix -I ,$(shell find $(APP_SRC_DIRS) $(COMMON_SRC_DIRS) -type d ! -path '*/MCAL/*' ! -path '*/FREERTOS/*')) \
-                                 $(MCAL_INCLUDES)
-
-####################################################################################################
-# Object File Generation
-####################################################################################################
-VPATH                        := $(dir $(APP_C_SRCS) $(APP_S_SRCS) $(COMMON_SRCS) $(MCAL_C_SRCS) $(MCAL_S_SRCS))
-APP_C_OBJS                   := $(patsubst %.c, $(APP_OBJ_DIR)/%.o, $(notdir $(APP_C_SRCS)))
-APP_S_OBJS                   := $(patsubst %.S, $(APP_OBJ_DIR)/%.o, $(notdir $(APP_S_SRCS)))
-COMMON_OBJS                  := $(patsubst %.c, $(COMMON_OBJ_DIR)/%.o, $(notdir $(COMMON_SRCS)))
-MCAL_C_OBJS                  := $(patsubst %.c, $(MCAL_OBJ_DIR)/%.o, $(notdir $(MCAL_C_SRCS)))
-MCAL_S_OBJS                  := $(patsubst %.S, $(MCAL_OBJ_DIR)/%.o, $(notdir $(MCAL_S_SRCS)))
-TARGET_DEPS                  := $(APP_C_OBJS:.o=.d) $(COMMON_OBJS:.o=.d) $(MCAL_C_OBJS:.o=.d)
-
-####################################################################################################
-# Compilation Settings
-####################################################################################################
-ifeq ($(RELEASE),y)
-    APP_OPTIMISATION         := -Os
-    COMMON_OPTIMISATION      := -Os
-    MCAL_OPTIMISATION        := -Os
-else
-    APP_OPTIMISATION         := -Og
-    COMMON_OPTIMISATION      := -Og
-    MCAL_OPTIMISATION        := -Os
-endif
-
-# APP vector table offset: APP_CODE_START (APP_FLASH_START + 256-byte app_header). Purely
-# cosmetic - system_stm32f10x.c defines VECT_TAB_OFFSET but never reads SCB->VTOR from it; the
-# real relocation happens at runtime via MCU_JUMP_set_vector_table() in APP's own main.c, from the
-# linker's __isr_vector_start symbol, which always tracks the linker script correctly regardless
-# of this define. Kept in sync anyway so it doesn't sit there silently wrong.
-CFLAGS += -DVECT_TAB_OFFSET=$(APP_CODE_START)
-CFLAGS += $(APP_CFLAGS)
-
-# Linker flags configuration
-LDFLAGS := \
-    $(LDFLAGS_COMMON) \
-    $(APP_OPTIMISATION) \
-    --specs=nano.specs \
-    --specs=nosys.specs \
-    "-Wl,-Map=$(APP_MAP_FILE)" \
-    -L$(dir $(APP_LINKER_SCRIPT)) \
-    -T$(APP_LINKER_SCRIPT) \
-    -o $(APP_ELF_FILE)
+include ../Common_Src/image.mk
 
 ####################################################################################################
 #                                  Phony Targets Declaration                                       #
 ####################################################################################################
-.PHONY: all rebuild build_clean total_clean app_build app_rebuild gen_lcov_report
+.PHONY: all rebuild build_clean total_clean app_build app_rebuild gen_lcov_report image_build
 .PHONY: $(BM_IMAGE) $(FBL_IMAGE) full_image_with_eol
 .PHONY: test_clean test_unit_all test_sw_all cov_report
 .PHONY: doxygen doxygen_clean
 .PHONY: doc_functions doc_functions_clean
 .PHONY: list analyse_app_mapfile tree files
-.PHONY: build_banner autoversion warnings_parser memory_stats object_stats
+.PHONY: autoversion warnings_parser
 .PHONY: release_package mux_dbc dataset dataset_tyre_pressures
 
 ####################################################################################################
@@ -219,7 +118,14 @@ MUX_DBC_OUTPUT  := ../Tool_cfg/DBC/mux_debug.dbc
 HW_VARIANTS := SUPER_PILL BLUE_PILL
 .PHONY: app_variant variant_super_pill variant_blue_pill variant_image
 
-app_variant: $(APP_ELF_FILE) memory_stats warnings_parser
+# The image and its memory report (image.mk), the S-record files, then the compiler's warnings and the build's time
+app_variant: image_build
+	@$(SREC) $(IMAGE_HEX) -Intel -o $(APP_SREC_FILE) -Motorola
+	@echo "--> Converting signed HEX to S19 format..."
+	@$(SREC) $(IMAGE_SIGNED_HEX) -Intel -o $(APP_S19_SIGNED_FILE) -Motorola -address-length=4
+	@$(BUILD_ENV_BIN)/cc_warning_parser $(COMPILER_OUTPUT)
+	@$(BUILD_ENV_BIN)/build_timer $(BUILD_OUT_DIR)/build_time.csv $(START_TIME)
+	@echo "--> Output files generated in: $(realpath $(BUILD_OUT_DIR))"
 
 app_build:
 	@for v in $(HW_VARIANTS); do $(MAKE) app_variant HW_VARIANT=$$v || exit 1; done
@@ -260,11 +166,11 @@ dataset_tyre_pressures:
 
 # The full image of the one variant this make is for: BM, FBL, APP and the datasets, the combined image and the flash pack
 variant_image: $(BM_IMAGE) $(FBL_IMAGE) app_variant dataset
-	@$(SREC) $(BM_IMAGE) -Intel --multiple $(FBL_IMAGE) -Intel --multiple $(APP_HEX_SIGNED_FILE) -Intel --multiple $(DATASET_TYRE_PRESSURES_HEX) -Intel --multiple -o $(COMBINED_IMAGE) -intel
+	@$(SREC) $(BM_IMAGE) -Intel --multiple $(FBL_IMAGE) -Intel --multiple $(IMAGE_SIGNED_HEX) -Intel --multiple $(DATASET_TYRE_PRESSURES_HEX) -Intel --multiple -o $(COMBINED_IMAGE) -intel
 	@echo "--> Combined image created: $(COMBINED_IMAGE)"
-	@echo "--> Contains: BM ($(BM_FLASH_START)-$(BM_FLASH_END)) + FBL ($(FBL_FLASH_START)-$(FBL_FLASH_END)) + APP ($(APP_FLASH_START)-$(APP_FLASH_END)) + DATASET_TYRE_PRESSURES ($(DATASET_TYRE_PRESSURES_START)-$(DATASET_TYRE_PRESSURES_END))"
+	@echo "--> Contains: BM + FBL + APP + DATASET_TYRE_PRESSURES ($(DATASET_TYRE_PRESSURES_START)-$(DATASET_TYRE_PRESSURES_END)), at the addresses of Common_Src/MEMORY_MAP/memory_map.ld"
 	@echo "--> Generating flash pack..."
-	@ruby -S $(FLASH_PACK_SCRIPT) $(FLASH_PACK_PROFILE) $(APP_HEX_SIGNED_FILE) \
+	@ruby -S $(FLASH_PACK_SCRIPT) $(FLASH_PACK_PROFILE) $(IMAGE_SIGNED_HEX) \
 		--output=$(FLASH_PACK_OUTPUT) \
 		--security=$(FLASH_PACK_SEEDKEY) \
 		--sw-version=$(VERSION) \
@@ -276,69 +182,7 @@ full_image_with_eol: variant_image
 	@ruby $(EOL_INJECTOR) inject $(COMBINED_IMAGE) $(EOL_CONFIG) --output=$(FINAL_IMAGE_WITH_EOL)
 	@echo "--> Final production image: $(realpath $(FINAL_IMAGE_WITH_EOL))"
 
-$(APP_OBJ_DIR)/%.o: %.c
-	@echo "--> Compiling $(notdir $@)..."
-	@$(CC) $(CFLAGS) $(APP_OPTIMISATION) $(INCLUDES) -c $< -o $@ 2>&1 | tee -a $(APP_COMPILER_OUTPUT) >&2
 
-$(APP_OBJ_DIR)/%.o: %.S
-	@echo "--> Compiling $(notdir $@)..."
-	@$(CC) $(CFLAGS) $(APP_OPTIMISATION) $(INCLUDES) -c $< -o $@ 2>&1 | tee -a $(APP_COMPILER_OUTPUT) >&2
-
-$(COMMON_OBJ_DIR)/%.o: %.c
-	@echo "--> Compiling $(notdir $@)..."
-	@$(CC) $(CFLAGS) $(COMMON_OPTIMISATION) $(INCLUDES) -c $< -o $@ 2>&1 | tee -a $(APP_COMPILER_OUTPUT) >&2
-
-$(MCAL_OBJ_DIR)/%.o: %.c
-	@echo "--> Compiling $(notdir $@)..."
-	@$(CC) $(CFLAGS) $(MCAL_OPTIMISATION) $(INCLUDES) -c $< -o $@ 2>&1 | tee -a $(APP_COMPILER_OUTPUT) >&2
-
-$(MCAL_OBJ_DIR)/%.o: %.S
-	@echo "--> Compiling $(notdir $@)..."
-	@$(CC) $(CFLAGS) $(MCAL_OPTIMISATION) $(INCLUDES) -c $< -o $@ 2>&1 | tee -a $(APP_COMPILER_OUTPUT) >&2
-
-# Every object, as a target of its own: the parallel sub-make below is told this one name, not the ~430 paths, which
-# alone run to over 12K characters and overflow the command line once the output directory is longer than Build/
-.PHONY: all_objects
-all_objects: $(APP_C_OBJS) $(APP_S_OBJS) $(COMMON_OBJS) $(MCAL_C_OBJS) $(MCAL_S_OBJS)
-
-$(APP_OBJ_DIR):
-	@echo "--> Creating build directories..."
-	@mkdir -p $(APP_OBJ_DIR) $(COMMON_OBJ_DIR) $(MCAL_OBJ_DIR)
-
-# Print build banner before any compilation starts
-build_banner:
-	@echo ""
-	@echo "======================================================================"
-	@echo "                    Building APP for $(HW_VARIANT), $(JOBS) cores "
-	@echo "======================================================================"
-	@echo ""
-	
-$(APP_ELF_FILE): build_banner autoversion $(APP_OBJ_DIR)
-	@mkdir -p $(BUILD_OUT_DIR)
-	@echo Compiler warnings generated by $(CC) for $(PROJECT_NAME) > $(APP_COMPILER_OUTPUT)
-	@$(MAKE) -j$(JOBS) all_objects
-	@echo "--> Linking Object Files..."
-	@$(file >$(LINK_OBJECT_LIST),$(APP_C_OBJS) $(APP_S_OBJS) $(COMMON_OBJS) $(MCAL_C_OBJS) $(MCAL_S_OBJS))
-	@$(LD) $(LDFLAGS) @$(LINK_OBJECT_LIST)
-	@$(OBJCOPY) -O binary $(APP_ELF_FILE) $(APP_BIN_FILE)
-	@$(OBJCOPY) -O ihex $(APP_ELF_FILE) $(APP_HEX_FILE)
-	@$(SREC) $(APP_HEX_FILE) -Intel -o $(APP_SREC_FILE) -Motorola
-	@echo "--> Padding HEX to the whole APP region (0xFF fill)..."
-# BM's CRC and signature cover the whole region [APP_CODE_START, APP_CODE_END]. A hex that stops short
-# leaves the previous build's bytes in the tail pages when the flasher rewrites only the pages a hex
-# touches, so the CRC no longer matches and BM falls back to FBL. 0xFF is what both tools assume for
-# the gap, so the CRC and signature values are unchanged.
-	@$(SREC) $(APP_HEX_FILE) -Intel -fill 0xFF $(APP_FLASH_START) $(APP_FLASH_LIMIT) -o $(APP_HEX_FILE).tmp -Intel
-	@mv -f $(APP_HEX_FILE).tmp $(APP_HEX_FILE)
-	@echo "--> Injecting CRC32 into APP header (HEX file)..."
-	@$(BUILD_ENV_BIN)/app_crc_injector $(APP_HEX_FILE) --output=$(APP_HEX_WITH_CRC_FILE) --header-addr=$(APP_HEADER_ADDR) --code-start=$(APP_CODE_START) --code-end=$(APP_CODE_END) --crc-type=$(APP_CRC_TYPE)
-	@echo "--> Signing firmware ($(SIGN_ALGORITHM))..."
-	@$(BUILD_ENV_BIN)/app_signer $(APP_HEX_WITH_CRC_FILE) --output=$(APP_HEX_SIGNED_FILE) --header-addr=$(APP_HEADER_ADDR) --code-start=$(APP_CODE_START) --code-end=$(APP_CODE_END) --algorithm=$(SIGN_ALGORITHM) --signing-key=$(SIGNING_KEY)
-	@echo "--> Converting signed HEX to S19 format..."
-	@$(SREC) $(APP_HEX_SIGNED_FILE) -Intel -o $(APP_S19_SIGNED_FILE) -Motorola -address-length=4
-	@build_timer $(BUILD_OUT_DIR)/build_time.csv $(START_TIME)
-	@echo "--> Output files generated in: $(realpath $(BUILD_OUT_DIR))"
-	
 build_clean:
 	@rm -fr Build $(AUTOVERSION_FILE)
 	@echo "--> $(PROJECT_NAME) Build Cleaned..."
@@ -442,9 +286,10 @@ list:
 	@echo "--> Available Targets:"
 	@grep -hoiE '^[a-z%][a-z0-9_.%-]*:' $(filter-out %.d,$(MAKEFILE_LIST)) | tr -d : | sort -u
 
-analyse_app_mapfile: $(APP_MAP_FILE)
-	@sed '/debug/d' $(APP_MAP_FILE) > $(APP_MAP_FILE)_stripped
-	@amap $(APP_MAP_FILE)_stripped
+# The APP's map file in the AMAP viewer (the debug sections are left out of it)
+analyse_app_mapfile: $(IMAGE_MAP)
+	@sed '/debug/d' $(IMAGE_MAP) > $(IMAGE_MAP)_stripped
+	@amap $(IMAGE_MAP)_stripped
 
 # From the repo root (the parent of APP), where file_list.txt is written too
 tree:
@@ -453,10 +298,9 @@ tree:
 files:
 	@cd .. && cmd //c "tree /a /f" | tee file_list.txt
 
+# Generates Src/autoversion.h from project.yml (major.minor.patch + current git SHA), before any source is compiled: VER.c includes it
 autoversion:
-	@sVersion -a Src --yml project.yml && echo "--> Generating autoversion header file..."
-
-$(APP_MAP_FILE): $(APP_ELF_FILE)
+	@$(BUILD_ENV_BIN)/sVersion -a Src --yml project.yml && echo "--> Generating autoversion header file..."
 
 total_clean: test_clean build_clean doxygen_clean
 	@$(MAKE) -C ../BM bm_clean
@@ -464,24 +308,9 @@ total_clean: test_clean build_clean doxygen_clean
 	@rm -fr Build ../BM/Build ../FBL/Build
 	@echo "--> Total clean complete!"
 
-warnings_parser: $(APP_ELF_FILE)
-	@cc_warning_parser $(APP_COMPILER_OUTPUT)
-
-# The README memory tables and the memory badges are written by CI, which commits them: a local build leaves them alone.
-# UPDATE_README=y refreshes them locally.
-README_ARGS := $(if $(or $(CI),$(UPDATE_README)),--readme ../README.md --tag APP)
-
-memory_stats: $(APP_ELF_FILE)
-	@echo ""
-	@echo "======================================================================"
-	@echo "                    APP memory usage for $(HW_VARIANT)"
-	@echo "======================================================================"
-	@$(BUILD_ENV_BIN)/memory_analyser_stm32 $(APP_MAP_FILE) $(APP_ELF_FILE) $(APP_LINKER_SCRIPT) --out $(APP_MEM_OUTPUT_FILE) --csv $(APP_MEM_CSV_FILE) $(README_ARGS)
-
-# A table per object file listing every function and its size. Separate from memory_stats as it adds several seconds.
-object_stats: $(APP_ELF_FILE)
-	@$(BUILD_ENV_BIN)/obj_size_analyser $(APP_OBJ_DIR) --out $(OBJECT_SIZE_FILE) > /dev/null
-	@echo "--> Per-function sizes written to $(OBJECT_SIZE_FILE)"
+# The compiler's warnings of the last build, grouped by file
+warnings_parser: $(IMAGE_ELF)
+	@$(BUILD_ENV_BIN)/cc_warning_parser $(COMPILER_OUTPUT)
 
 release_package:
 	@echo "======================================================================"
@@ -517,8 +346,8 @@ release_package:
 	@echo "   --> TODO/FIXME analysis..."
 	@ruby -S code_marker_scanner --html=$(RELEASE_PACKAGE_NAME)/reports/code_markers.html --stats Src ../Common_Src ../xCOMMON_MODULES/Src > $(RELEASE_PACKAGE_NAME)/reports/code_markers_summary.txt 2>&1 || echo "Warning: code_marker_scanner not available"
 	@echo "   --> Copying analysis reports..."
-	@-cp $(APP_COMPILER_OUTPUT) $(RELEASE_PACKAGE_NAME)/reports/compiler_warnings.txt 2>/dev/null
-	@-cp $(APP_MEM_OUTPUT_FILE) $(RELEASE_PACKAGE_NAME)/reports/memory_analysis_full.txt 2>/dev/null
+	@-cp $(COMPILER_OUTPUT) $(RELEASE_PACKAGE_NAME)/reports/compiler_warnings.txt 2>/dev/null
+	@-cp $(MEM_OUTPUT_FILE) $(RELEASE_PACKAGE_NAME)/reports/memory_analysis_full.txt 2>/dev/null
 	@-cp $(OBJECT_SIZE_FILE) $(RELEASE_PACKAGE_NAME)/reports/object_sizes.txt 2>/dev/null
 	@-cp build_time.csv $(RELEASE_PACKAGE_NAME)/reports/build_time.csv 2>/dev/null
 	@echo "   --> Copying function documentation..."

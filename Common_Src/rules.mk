@@ -1,4 +1,7 @@
-PROJECT_TYPE := HUB
+# Shared by BM, FBL and APP: each image's Makefile includes this file (from its own folder), sets its variables, then includes image.mk.
+# The test library (APP/test/build_system) includes it too, for COMMON_CFLAGS and APP_CFLAGS.
+PROJECT_TYPE  := HUB
+PROJECT_TITLE := HUB
 
 MAKEFLAGS :=  --no-print-directory \
 			  --no-builtin-rules \
@@ -37,9 +40,11 @@ MINGW_LD    := $(MINGW)-gcc
 SREC        := srec_cat
 ZIP         := 7za
 
+# The STM32F103C8 is a Cortex-M3
+CPU_FLAGS   := -mcpu=cortex-m3 -mthumb
+
 LDFLAGS_COMMON := \
-	-mcpu=cortex-m3 \
-	-mthumb \
+	$(CPU_FLAGS) \
 	-g \
 	-nostartfiles \
 	-Wl,--gc-sections \
@@ -98,7 +103,14 @@ HW_VARIANT               ?= SUPER_PILL
 BUILD_OUT_DIR            := Build/$(HW_VARIANT)
 CFLAGS                   += -DHW_VARIANT=$(HW_VARIANT)
 
+BUILD_ENV_BIN            := ../BuildEnv/xBuildEnv/bin
+COMMON_MODULES_DIR       := ../xCOMMON_MODULES/Src
+MCAL_DIR                 := $(COMMON_MODULES_DIR)/MCAL/stm32/stm32f10x
+MCAL_CMSIS_DIR           := $(COMMON_MODULES_DIR)/MCAL/stm32/cmsis_core
 COMMON_SRC_DIRS          := ../Common_Src ../xCOMMON_MODULES/Src ../xCOMMON_MODULES/cfg
+
+# The vendor MCAL is built with these on top of CFLAGS. None today: the warnings above are already the lenient ones
+MCAL_WARNINGS            :=
 RELEASE_PACKAGE_BASE_DIR := ../Release_package
 
 # Build timing - captured at Makefile parse time so all targets share one start point
