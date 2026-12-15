@@ -44,8 +44,29 @@ const WDGM_cfg_st wdgm_hub_cfg_s =
     .se_table       = wdgm_hub_se_table_s,
     .num_se         = (u8_t)HUB_SE_COUNT,
     .grace_cycles   = HUB_SE_GRACE_CYCLES,
-    .kick_func_p    = WDG_kick,
-    .expired_func_p = NULL_P
+    .set_trigger_condition_func_p = WDG_set_trigger_condition,
+    .trigger_condition_ms         = WDGM_HUB_TRIGGER_CONDITION_MS,
+    .expired_func_p               = NULL_P
 };
+
+/***************************************************************************************************
+**                              Public Functions                                                  **
+***************************************************************************************************/
+/*!
+****************************************************************************************************
+*
+*   \brief         The GPT callback: TIM2's period has gone by, so the watchdog is kicked if WDGM has granted credit for it
+*
+*   \author        MS
+*
+*   \return        none
+*
+*   \note          Called from the TIM2 interrupt, registered with HAL_TIM2_register_callback() in main.c
+*
+***************************************************************************************************/
+void wdgm_hub_gpt_callback( void )
+{
+    WDG_trigger_tick( WDGM_HUB_GPT_PERIOD_MS );
+}
 
 /****************************** END OF FILE *******************************************************/

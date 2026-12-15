@@ -2,10 +2,11 @@
 *               Author: mstewart
 *   \brief      The watchdog - software test
 *
-*   \details    The firmware starts the independent watchdog (wdg_cfg_s, 5 s) just before the scheduler, and feeds it from the last row of the
-*               schedule, through WDGM: only while every supervised row ran as often as expected. The virtual STM32 counts the watchdog
-*               down on the clock of the test and resets the ECU when it reaches 0 (vhw_core_get_system_resets). A test runs the ECU for
-*               more than the timeout and sees no reset, and stops the scheduler's tick (SysTick, as a clock failure would) and sees one.
+*   \details    The firmware starts the independent watchdog (wdg_cfg_s, 5 s) just before the scheduler. WDGM, the last row of the schedule,
+*               grants it credit while every supervised row ran as often as expected, and TIM2, a periodic timer (the GPT), kicks it while there is credit.
+*               The virtual STM32 counts the watchdog down on the clock of the test and resets the ECU when it reaches 0 (vhw_core_get_system_resets).
+*               A test runs the ECU for more than the timeout and sees no reset. Stopping either clock, as a failure would, SysTick (no more credit
+*               is granted) or TIM2 (the credit is never spent on a kick), shows one reset.
 *               Every test case starts as a virgin ECU (setUp, SW_TEST_STUBS.c).
 */
 #include "unity.h"
@@ -67,8 +68,8 @@ void test_the_watchdog_does_not_reset_an_ecu_that_is_running( void )
 /*!
 ****************************************************************************************************
 *
-*   \brief         Verify the watchdog resets the ECU once when the scheduler's tick stops: nothing then kicks it (and it is running at all,
-*                  or the test above would say nothing)
+*   \brief         Verify the watchdog resets the ECU once when the scheduler's tick stops: no more credit is granted, so the timer stops kicking
+*                  (and the watchdog is running at all, or the test above would say nothing)
 *
 *   \author        mstewart
 *
@@ -81,6 +82,28 @@ void test_the_watchdog_resets_the_ecu_when_the_tick_stops( void )
 
     TMD_TIME_advance_time_ms( TEST_WATCHDOG_MARGIN_MS );
     SysTick->CTRL = 0u;    /* the clock of the scheduler fails */
+    TMD_TIME_advance_time_ms( TEST_WATCHDOG_TIMEOUT_MS + TEST_WATCHDOG_MARGIN_MS );
+
+    TEST_ASSERT_EQUAL_UINT32( resets_before + 1u, vhw_core_get_system_resets() );
+}
+
+/*!
+****************************************************************************************************
+*
+*   \brief         Verify the watchdog resets the ECU once when its timer stops: the scheduler still runs and grants credit, but it is
+*                  the timer's interrupt that kicks the hardware, so nothing does
+*
+*   \author        mstewart
+*
+*   \return        none
+*
+*****************************************************************************************************/
+void test_the_watchdog_resets_the_ecu_when_its_timer_stops( void )
+{
+    u32_t resets_before = vhw_core_get_system_resets();
+
+    TMD_TIME_advance_time_ms( TEST_WATCHDOG_MARGIN_MS );
+    TIM2->CR1 = 0u;    /* the timer that kicks the watchdog (the GPT) fails */
     TMD_TIME_advance_time_ms( TEST_WATCHDOG_TIMEOUT_MS + TEST_WATCHDOG_MARGIN_MS );
 
     TEST_ASSERT_EQUAL_UINT32( resets_before + 1u, vhw_core_get_system_resets() );

@@ -88,8 +88,8 @@ STATIC const SCHED_entry_st app_sched_table_s[] =
 	{ NVM_GEN2_tick,                  SCHED_PERIOD_50MS,     0u },
 	{ sched_cfg_erx_mgr_tick,         SCHED_PERIOD_20MS,     0u },   /* the ERX folder: lost ERXs, port faults, and the ticks of AUTOCFG (autocfg_enabled is FALSE: no master) and RF_AGG */
 
-	/* Last, so it judges a whole pass, and kicks the watchdog only while every supervised row (WDGM_config.c) ran as often as expected:
-	   a callout that hangs part-way through, or a row that stopped, stops the kicks */
+	/* Last, so it judges a whole pass, and grants the watchdog's credit (the GPT kicks on it) only while every supervised row (WDGM_config.c) ran as often as expected:
+	   a callout that hangs part-way through, or a row that stopped, stops the credit */
 	{ WDGM_tick,                      WDGM_HUB_CYCLE_MS,     0u }
 };
 
