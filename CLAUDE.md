@@ -27,6 +27,12 @@ FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same so
   `APP/test/build_system/lib_sources.txt` and `lib_includes.txt`: a new xCOMMON module the APP uses must be added there too.
 - Unit tests of the xCOMMON modules: `make test_unit_all` (`xCOMMON_MODULES/test/project.yml`). It builds NO TMD models.
 
+## Watchdog
+- `WDGM` (xCOMMON, alive supervision) kicks the IWDG only while the supervised schedule rows run as often as expected: the SEs and their windows are `APP/Src/WDGM_CFG/WDGM_config.c`, each row's checkpoint is in its wrapper in `SCHED_config.c`,
+  and `WDGM_tick()` is the last row. Do not feed the watchdog from anywhere else, and never from a timer interrupt. A new task that must not stop: a new SE (id in `WDGM_config.h`, window, wrapper).
+- The IWDG is started in `main.c` just before the scheduler, with `DBGMCU_IWDG_STOP` so a debugger halt does not reset the part. The windows are not yet tuned on hardware: they are wide on purpose.
+- `test_WATCHDOG` (software test) runs the ECU past the timeout and stops SysTick: the watchdog must not reset one and must reset the other.
+
 ## Rules from the owner
 - **Names:** no `app_` / `APP_` prefix on new things. Name by bus, module (`erx_`, `diag_gw_`) or job. Code shared by FBL and APP goes in `Common_Src`.
 - **No early returns:** one exit at the end of every function, guard with if-blocks.

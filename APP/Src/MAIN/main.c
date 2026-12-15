@@ -10,6 +10,8 @@
 #include "UID.h"
 #include "RNG.h"
 #include "WDG.h"
+#include "WDGM_config.h"
+#include "stm32f10x_dbgmcu.h"
 #include "DBG_MGR.h"
 #include "BTN_MGR.h"
 #include "ROTARY_MGR.h"
@@ -152,6 +154,13 @@ void app_main( void )
    HAL_CAN_set_rx_callback( APP_CAN_CH_MAIN, CANIF_rx_indication );
 
    UDS_init( &app_uds_init_cfg_s );
+
+   /* The watchdog last, once the slow init is done, and from here WDGM_tick() (the last row of the schedule) must come within wdg_cfg_s.timeout_ms.
+      It stops while a debugger halts the core: the IWDG otherwise runs on, and a halt of more than the timeout would reset the part. */
+   DBGMCU_Config( DBGMCU_IWDG_STOP, ENABLE );
+   (void)WDG_init( &wdg_cfg_s );
+   (void)WDGM_init( &wdgm_hub_cfg_s );    /* a configuration that cannot be supervised is refused and never kicks: the part resets */
+
    SCHED_init( &app_sched_cfg_s );
    SYSTICK_init( &systick_cfg_s, SystemCoreClock );
    NVIC_EnableGlobalIRQ();

@@ -88,6 +88,7 @@ Initialised in `main.c`, ticked by `SCHED_config.c` (2, 10 and 20 ms rows, the w
 - **Data:** `NVM_GEN2` blocks, `TYRE_DATA`, `SENSOR_NET`, `AP_MSG`, `TB` / `TB_CBK` (ThingsBoard).
 - **Vehicle simulation:** `ENGINE_SIM`, `CPS`, `APS`, `TCU`, `GKT_SHIFTER`, `MQB_CLUSTER`, `MRA_CLUSTER`.
 - **Panel:** `HMI_SH1106`, `MENU_NAV`, `BTN_MGR`, `BUZZER`, `WS2811`.
+- **Watchdog:** `WDGM` supervises the CANIF, DIAG_GW, UDS and ERX_MGR rows of the schedule (`APP/Src/WDGM_CFG`): each must run as often as expected in every 100 ms cycle, and the independent watchdog (IWDG, 5 s) is kicked, by `WDGM_tick()` as the last row, only while they do. It is started just before the scheduler and stops while a debugger halts the core. An expiry is not recorded anywhere yet.
 
 ### UDS DIDs of the APP
 
