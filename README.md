@@ -165,7 +165,7 @@ Run from `APP/`, `BM/` or `FBL/`.
 
 | Target | Description |
 |--------|-------------|
-| `make` (= `make all`) | Every variant: BM, FBL, APP, the dataset, the combined image and the flash pack, each into `<image>/Build/<variant>/` |
+| `make` (= `make all`) | Every variant: BM, FBL, APP, the dataset, the combined image and the flash pack, BM and FBL once into their own `Build/`, the APP into `APP/Build/<variant>/` |
 | `make variant_super_pill` / `variant_blue_pill` | The same for one board |
 | `make app_variant` | The APP alone (`SUPER_PILL`, or `HW_VARIANT=BLUE_PILL`) |
 | `make app_build` / `app_rebuild` | The APP alone, every variant |
@@ -182,7 +182,7 @@ Run from `APP/`, `BM/` or `FBL/`.
 | `make total_clean` | Every image, the tests and the docs |
 | `make list` | Every target |
 
-`RELEASE=y` is the size-optimised build. A change of compiler or linker flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything: the flags are kept in `Build/<variant>/build_flags.txt`, which every object depends on.
+`RELEASE=y` is the size-optimised build. A change of compiler or linker flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything: the flags are kept in `build_flags.txt` in each build folder, which every object depends on.
 
 ### Continuous integration
 

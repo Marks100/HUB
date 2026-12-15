@@ -2,7 +2,7 @@
 
 # Export the three ELFs and the combined hex as Windows paths for Trace32, then start it.
 # Usage:  [VARIANT=BLUE_PILL] scripts/trace32      (PTLD is this project's folder when the build environment runs it)
-#   VARIANT  SUPER_PILL (default) or BLUE_PILL: the board variant under <image>/Build/<variant> (HW_VARIANT works too)
+#   VARIANT  SUPER_PILL (default) or BLUE_PILL: the board variant of the APP under APP/Build/<variant> (HW_VARIANT works too). BM and FBL are the same for every board: BM/Build, FBL/Build
 # Exact file names, not find patterns: a pattern like "*combined*.hex" also matched saved copies such as
 # BM_FBL_APP_combined_baseline_10makes.hex, the variable then held two paths, and Trace32 flashed whichever one find happened to list first.
 # Three images: BM -> FBL -> APP. `make all` in APP builds them for every variant, `make variant_<name>` for one.
@@ -11,8 +11,8 @@ TOOL_CFG=$ROOT/Tool_cfg/Lauterbach
 VARIANT=${VARIANT:-${HW_VARIANT:-SUPER_PILL}}
 
 APP_ELF=$ROOT/APP/Build/$VARIANT/APP.elf
-BM_ELF=$ROOT/BM/Build/$VARIANT/BM.elf
-FBL_ELF=$ROOT/FBL/Build/$VARIANT/FBL.elf
+BM_ELF=$ROOT/BM/Build/BM.elf
+FBL_ELF=$ROOT/FBL/Build/FBL.elf
 COMBINED_HEX=$ROOT/APP/Build/$VARIANT/BM_FBL_APP_combined.hex
 
 for f in "$APP_ELF" "$BM_ELF" "$FBL_ELF" "$COMBINED_HEX"; do
