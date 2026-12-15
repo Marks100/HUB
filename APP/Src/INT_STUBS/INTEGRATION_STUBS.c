@@ -81,9 +81,9 @@ const NVM_GEN2_hw_interface_st nvm_gen2_hw_interface_s =
 ***************************************************************************************************/
 /* The HUB controls the power of its ERX ports: each port's ERX supply enable is a pin, HIGH = on (HAL_config.h). ERX_MGR switches them, for
    AUTOCFG too: with autocfg_enabled FALSE, AUTOCFG_init() switches on the ports that have an ERX configured and nothing switches them off. */
-STATIC void app_erx_mgr_port_power( u8_t port, ERX_MGR_port_power_state_et state )
+STATIC void app_erx_mgr_port_power( u8_t port, off_on_et state )
 {
-    low_high_et level = ( state == ERX_MGR_PORT_POWER_ON ) ? HIGH : LOW;
+    low_high_et level = ( state == ON ) ? HIGH : LOW;
 
     if( port == 0u )
     {
@@ -111,32 +111,38 @@ STATIC pass_fail_et app_erx_mgr_tx( u32_t id, u8_t* data_p, u16_t len )
     return( PDUR_tx( APP_PDU_ERX_TX, &info ) );
 }
 
+/* AUTOCFG runs without its master (autocfg_enabled DISABLE): it only powers the ports this says are on, and the HUB has an ERX on each of its two */
+STATIC const off_on_et app_erx_port_power_s[AUTOCFG_V2_MAX_PORTS] = { ON, ON };
+
+/* The ERX folder's configuration, all of it in one: ERX_MGR's hardware hooks, where each ERX is to live, and the init of RF_AGG and AUTOCFG, which
+   ERX_MGR_init() passes on. */
 const ERX_MGR_init_st app_erx_mgr_init_s =
 {
     .port_pwr_ctrl       = app_erx_mgr_port_power,
-    .tx_func_p           = app_erx_mgr_tx
-};
+    .tx_func_p           = app_erx_mgr_tx,
 
-/* Where each ERX the HUB follows and powers is to live: its ISO position, by port and slot, at most ERX_MGR_MAX_ERX_PER_PORT
-   per port. A port with no ERX is not powered. AUTOCFG gives the ERXs these positions. */
-const ERX_MGR_positions_st app_erx_mgr_positions_s =
-{
-    .iso_position        =
+    /* Where each ERX the HUB follows and powers is to live: its ISO position, by port and slot, at most ERX_MGR_MAX_ERX_PER_PORT
+       per port. A port with no ERX is not powered. */
+    .positions           =
     {
-        { APP_ISO_AXLE_1_CENTRE },        /* port 0: slot 0, then 1, 2... */
-        { APP_ISO_AXLE_1_OUTER_LEFT }     /* port 1 */
+        .iso_position    =
+        {
+            { APP_ISO_AXLE_1_CENTRE },        /* port 0: slot 0, then 1, 2... */
+            { APP_ISO_AXLE_1_OUTER_LEFT }     /* port 1 */
+        }
+    },
+
+    /* No consumer for the finished RF frames yet: they are put together and dropped */
+    .rf_agg              =
+    {
+        .info_complete   = NULL_P
+    },
+
+    .autocfg             =
+    {
+        .autocfg_enabled = DISABLE,
+        .port_power_p    = app_erx_port_power_s
     }
-};
-
-const AUTOCFG_init_st app_autocfg_init_s =
-{
-    .autocfg_enabled     = FALSE
-};
-
-/* No consumer for the finished RF frames yet: they are put together and dropped */
-const ERX_RF_init_st app_erx_rf_init_s =
-{
-    .info_complete       = NULL_P
 };
 
 /***************************************************************************************************

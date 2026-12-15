@@ -62,7 +62,7 @@ static u8_t test_read_back_s[TMD_ERX_FBL_APP_WINDOW];
 *
 *   \author        mstewart
 *
-*   \param[out]    data_p       - Buffer for ERX_MGR_HEARTBEAT_INFO_SIZE bytes, the info
+*   \param[out]    data_p       - Buffer for ERX_MGR_HB_INFO_SIZE bytes, the info
 *   \param[in]     iso_position - The ERX's ISO position
 *
 *   \return        Its record in data_p, NULL_P if the HUB has none for that position
@@ -76,7 +76,7 @@ static const u8_t* test_find_record( u8_t* data_p, u8_t iso_position )
 
     ERX_MGR_get_erx_heartbeat_info( data_p, &len );
 
-    for( i = 0u; i < len; i += ERX_MGR_HEARTBEAT_INFO_SLOT_SIZE )
+    for( i = 0u; i < len; i += ERX_MGR_HB_INFO_SLOT_SIZE )
     {
         if( data_p[i] == iso_position )
         {
@@ -102,10 +102,10 @@ static const u8_t* test_find_record( u8_t* data_p, u8_t iso_position )
 *****************************************************************************************************/
 static false_true_et test_is_lost( u8_t iso_position )
 {
-    u8_t        data[ERX_MGR_HEARTBEAT_INFO_SIZE];
+    u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
-    return( ( ( record_p != NULL_P ) && ( ( record_p[1u] & ERX_MGR_HEARTBEAT_INFO_LOST ) != 0u ) ) ? TRUE : FALSE );
+    return( ( ( record_p != NULL_P ) && ( ( record_p[1u] & ERX_MGR_HB_INFO_LOST ) != 0u ) ) ? TRUE : FALSE );
 }
 
 /*!
@@ -122,7 +122,7 @@ static false_true_et test_is_lost( u8_t iso_position )
 *****************************************************************************************************/
 static u32_t test_heartbeat_count( u8_t iso_position )
 {
-    u8_t        data[ERX_MGR_HEARTBEAT_INFO_SIZE];
+    u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
     return( ( record_p != NULL_P ) ? STDC_make_32bit( record_p[2u], record_p[3u], record_p[4u], record_p[5u] ) : 0u );

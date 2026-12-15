@@ -57,14 +57,14 @@ void tearDown( void )
 void test_the_ecu_run_time_keeps_up_with_the_clock( void )
 {
     const u64_t start_ns = TMD_TIME_get_current_time_ns();
-    const u32_t start_ms = TIME_get_cumulative_run_time_ms();
+    const u32_t start_ms = (u32_t)TIME_get_cumulative_run_time_ms();
     u32_t       clock_ms;
     u32_t       run_time_ms;
 
     TMD_TIME_advance_time_s( 10u );
 
     clock_ms    = (u32_t)( ( TMD_TIME_get_current_time_ns() - start_ns ) / 1000000u );
-    run_time_ms = TIME_get_cumulative_run_time_ms() - start_ms;
+    run_time_ms = (u32_t)TIME_get_cumulative_run_time_ms() - start_ms;
 
     TEST_ASSERT_UINT32_WITHIN( 2u * SCHED_PERIOD_10MS, clock_ms, run_time_ms );
 }
@@ -83,14 +83,14 @@ void test_the_ecu_run_time_keeps_up_with_the_clock( void )
 void test_the_ecu_run_time_keeps_up_with_the_clock_for_ten_minutes( void )
 {
     const u64_t start_ns = TMD_TIME_get_current_time_ns();
-    const u32_t start_ms = TIME_get_cumulative_run_time_ms();
+    const u32_t start_ms = (u32_t)TIME_get_cumulative_run_time_ms();
     u32_t       clock_ms;
     u32_t       run_time_ms;
 
     TMD_TIME_advance_time_s( 600u );
 
     clock_ms    = (u32_t)( ( TMD_TIME_get_current_time_ns() - start_ns ) / 1000000u );
-    run_time_ms = TIME_get_cumulative_run_time_ms() - start_ms;
+    run_time_ms = (u32_t)TIME_get_cumulative_run_time_ms() - start_ms;
 
     TEST_ASSERT_UINT32_WITHIN( 2u * SCHED_PERIOD_10MS, clock_ms, run_time_ms );
 }
@@ -108,11 +108,11 @@ void test_the_ecu_run_time_keeps_up_with_the_clock_for_ten_minutes( void )
 *****************************************************************************************************/
 void test_the_firmware_run_time_advances_with_the_time_advanced( void )
 {
-    u64_t run_time_at_start_ms = TIME_get_cumulative_run_time_ms_64();
+    u64_t run_time_at_start_ms = TIME_get_cumulative_run_time_ms();
 
     TMD_TIME_advance_time_ms( 1000u );
 
-    TEST_ASSERT_EQUAL_UINT32( 1000u, (u32_t)( TIME_get_cumulative_run_time_ms_64() - run_time_at_start_ms ) );
+    TEST_ASSERT_EQUAL_UINT32( 1000u, (u32_t)( TIME_get_cumulative_run_time_ms() - run_time_at_start_ms ) );
 }
 
 /****************************** END OF FILE *******************************************************/

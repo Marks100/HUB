@@ -206,7 +206,7 @@ STATIC void sensor_net_decode_sensor_frame( u8_t* data_p, u8_t len )
             entry_p->runtime_sec            = STDC_copy_buffer_msb_first_to_32bit( &data_p[RF_FRAME_OFFSET_RUNTIME] );
             entry_p->battery_flags          = data_p[RF_FRAME_OFFSET_BATT_FLAGS];
             entry_p->last_frame_len         = len;
-            entry_p->last_rx_time_ms        = TIME_get_cumulative_run_time_ms_64();
+            entry_p->last_rx_time_ms        = TIME_get_cumulative_run_time_ms();
             entry_p->rx_frame_count         += 1u;
             entry_p->comms_lost             = FALSE;
             entry_p->tb_publish_pending     = TRUE;
@@ -284,7 +284,7 @@ STATIC void sensor_net_check_comms_lost( void )
     {
         if( sensor_net_db_s[i].valid == TRUE )
         {
-            if( TIME_has_time_elapsed_ms_64( sensor_net_db_s[i].last_rx_time_ms, SENSOR_NET_COMMS_LOST_TIMEOUT_SECS * MSECS_PER_SEC ) == TRUE )
+            if( TIME_has_time_elapsed_ms( sensor_net_db_s[i].last_rx_time_ms, SENSOR_NET_COMMS_LOST_TIMEOUT_SECS * MSECS_PER_SEC ) == TRUE )
             {
                 sensor_net_db_s[i].comms_lost = TRUE;
             }

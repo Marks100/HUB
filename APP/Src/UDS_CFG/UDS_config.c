@@ -588,7 +588,7 @@ STATIC u8_t uds_handle_read_app_sw_id( u16_t subfunc, u8_t* data_p, u16_t* len_p
 /*!
 ****************************************************************************************************
 *   \brief         0x22 ReadDataByIdentifier - the ERX heartbeat state (DID_APP_ERX_HEARTBEATS)
-*   \details       ERX_MGR_HEARTBEAT_INFO_SIZE bytes, one record per ISO position slot: see
+*   \details       ERX_MGR_HB_INFO_SIZE bytes, one record per ISO position slot: see
 *                  ERX_MGR_get_erx_heartbeat_info() for the layout. Any session, no security, like the identification
 *                  DIDs: it reports what the HUB hears and changes nothing.
 ***************************************************************************************************/

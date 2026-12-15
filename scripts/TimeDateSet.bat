@@ -28,7 +28,7 @@ echo :)
 
 ::DEL Time.txt & DEL Date.txt
 
-TIMEOUT /t 10
+%SystemRoot%\System32\timeout.exe /t 10
 
 
 REM EOF

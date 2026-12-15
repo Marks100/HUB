@@ -41,7 +41,7 @@
 #include "VPM_CLIENT.h"
 #include "VPM_config.h"
 #include "TYRE_DATA.h"
-#include "ERX_IDENT.h"
+#include "DID_POLL.h"
 #include "DATASET_config.h"
 
 extern u32_t __isr_vector_start;   /* Linker symbol - APP/linker_script/STM32F103C8_flash.ld */
@@ -147,10 +147,8 @@ void app_main( void )
    CANIF_init( canif_channels_s, (u8_t)APP_CAN_NUM_CHANNELS, canif_tx_pdus_s, canif_num_tx_pdus_s );
    DIAG_GW_init( &app_diag_gw_cfg_s );
    UDS_CLIENT_init( &app_uds_client_cfg_s );
-   ERX_IDENT_init( APP_ISO_POSITION_FIRST );
-   ERX_MGR_init( &app_erx_mgr_init_s, &app_erx_mgr_positions_s );    /* first: AUTOCFG works out its ports from ERX_MGR's table */
-   AUTOCFG_init( &app_autocfg_init_s );
-   ERX_RF_init( &app_erx_rf_init_s );
+   DID_POLL_init();
+   ERX_MGR_init( &app_erx_mgr_init_s );    /* inits AUTOCFG and RF_AGG too */
    HAL_CAN_set_rx_callback( APP_CAN_CH_MAIN, CANIF_rx_indication );
 
    UDS_init( &app_uds_init_cfg_s );

@@ -2207,7 +2207,7 @@ STATIC const GFX3D_view_st menu_nav_3d_view_s =
 STATIC void menu_nav_draw_3d( void )
 {
     GFX_target_st         target = HMI_SH1106_get_target();
-    u32_t                 now_ms = TIME_get_cumulative_run_time_ms();
+    u32_t                 now_ms = (u32_t)TIME_get_cumulative_run_time_ms();
     const GFX3D_model_st* model_p;
     const char*           title_p;
     GFX3D_rotation_st     rotation;

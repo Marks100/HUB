@@ -38,7 +38,7 @@
 *
 *   \author        mstewart
 *
-*   \param[out]    data_p       - Buffer for ERX_MGR_HEARTBEAT_INFO_SIZE bytes, the info
+*   \param[out]    data_p       - Buffer for ERX_MGR_HB_INFO_SIZE bytes, the info
 *   \param[in]     iso_position - The ERX's ISO position
 *
 *   \return        Its record in data_p, NULL_P if the HUB has none for that position
@@ -52,7 +52,7 @@ static const u8_t* test_find_record( u8_t* data_p, u8_t iso_position )
 
     ERX_MGR_get_erx_heartbeat_info( data_p, &len );
 
-    for( i = 0u; i < len; i += ERX_MGR_HEARTBEAT_INFO_SLOT_SIZE )
+    for( i = 0u; i < len; i += ERX_MGR_HB_INFO_SLOT_SIZE )
     {
         if( data_p[i] == iso_position )
         {
@@ -78,10 +78,10 @@ static const u8_t* test_find_record( u8_t* data_p, u8_t iso_position )
 *****************************************************************************************************/
 static false_true_et test_is_lost( u8_t iso_position )
 {
-    u8_t        data[ERX_MGR_HEARTBEAT_INFO_SIZE];
+    u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
-    return( ( ( record_p != NULL_P ) && ( ( record_p[1u] & ERX_MGR_HEARTBEAT_INFO_LOST ) != 0u ) ) ? TRUE : FALSE );
+    return( ( ( record_p != NULL_P ) && ( ( record_p[1u] & ERX_MGR_HB_INFO_LOST ) != 0u ) ) ? TRUE : FALSE );
 }
 
 /*!
@@ -98,7 +98,7 @@ static false_true_et test_is_lost( u8_t iso_position )
 *****************************************************************************************************/
 static u32_t test_heartbeat_count( u8_t iso_position )
 {
-    u8_t        data[ERX_MGR_HEARTBEAT_INFO_SIZE];
+    u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
     return( ( record_p != NULL_P ) ? STDC_make_32bit( record_p[2u], record_p[3u], record_p[4u], record_p[5u] ) : 0u );
@@ -117,7 +117,7 @@ static u32_t test_heartbeat_count( u8_t iso_position )
 *****************************************************************************************************/
 static u32_t test_heartbeat_counter( u8_t iso_position )
 {
-    u8_t        data[ERX_MGR_HEARTBEAT_INFO_SIZE];
+    u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
     return( ( record_p != NULL_P ) ? STDC_make_32bit( record_p[6u], record_p[7u], record_p[8u], record_p[9u] ) : 0u );
@@ -415,13 +415,13 @@ void test_a_heartbeat_from_a_position_the_hub_does_not_follow_is_ignored( void )
 *****************************************************************************************************/
 void test_the_first_and_the_last_heartbeat_id_are_followed( void )
 {
-    ERX_MGR_positions_st positions;
+    ERX_MGR_init_st init = app_erx_mgr_init_s;
 
-    STDC_memset( &positions, 0x00, sizeof( positions ) );
-    positions.iso_position[0u][0u] = APP_ISO_AXLE_1_OUTER_LEFT;
-    positions.iso_position[0u][1u] = APP_ISO_AXLE_5_OUTER_RIGHT;
+    STDC_memset( &init.positions, 0x00, sizeof( init.positions ) );
+    init.positions.iso_position[0u][0u] = APP_ISO_AXLE_1_OUTER_LEFT;
+    init.positions.iso_position[0u][1u] = APP_ISO_AXLE_5_OUTER_RIGHT;
 
-    ERX_MGR_init( &app_erx_mgr_init_s, &positions );
+    ERX_MGR_init( &init );
     TMD_ERX_place_instance( APP_ISO_AXLE_1_OUTER_LEFT, TMD_ERX_PORT_B );
     TMD_ERX_place_instance( APP_ISO_AXLE_5_OUTER_RIGHT, TMD_ERX_PORT_A );
 
