@@ -6,7 +6,7 @@
 ***************************************************************************************************/
 /* The ISO positions an ERX can be at: five wheel positions on each of five axles. The ones used for the heartbeat
    (ERX_MGR_HEARTBEAT_BASE_ID plus the position), the diagnostic IDs (0x600/0x700 plus the position) and the
-   HUB's own configuration (app_autocfg_init_s, INTEGRATION_STUBS.c) are these and no others.
+   HUB's own configuration (app_erx_mgr_init_s, INTEGRATION_STUBS.c) are these and no others.
 
    The tens digit is the axle, the units digit the wheel: 6 far left, 7 inner left, 8 centre line, 9 inner right,
    A far right. Axle 1 is the front (steer) axle, axle 2 the first drive (pusher) axle, axle 3 the second drive (tag)

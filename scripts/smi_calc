@@ -1,0 +1,249 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+#==================================================================================================
+# Script:      smi_calc
+# Description: Calculates the Software Maturity Index (SMI) for the HUB project.
+#
+#              SMI Formula:
+#                SMI = (Mt - (Fa + Fc + Fd)) / Mt
+#
+#              Where:
+#                Mt = Total number of modules (C source files) in the current release
+#                Fa = Number of modules added in this release
+#                Fc = Number of modules changed in this release
+#                Fd = Number of modules deleted in this release
+#
+#              A value of 1.0 indicates maximum stability (no changes).
+#              Values closer to 0 indicate high churn.
+#
+# Usage:       smi_calc [options]
+#==================================================================================================
+
+require 'docopt'
+require 'json'
+
+#==================================================================================================
+# Constants
+#==================================================================================================
+
+VERSION = '1.0.0'
+
+DOCSTRING = <<~DOCOPT
+  Software Maturity Index (SMI) Calculator
+
+  Calculates the SMI for the HUB project using git history to detect
+  added, changed, and deleted C source modules between two git references.
+
+  SMI = (Mt - (Fa + Fc + Fd)) / Mt
+
+    Mt = total modules in the current release (C source files)
+    Fa = modules added
+    Fc = modules changed
+    Fd = modules deleted
+
+  Usage:
+    smi_calc [options]
+    smi_calc -h | --help
+    smi_calc --version
+
+  Options:
+    --from=<ref>    Git ref (tag/branch/commit) to compare FROM (default: latest tag)
+    --to=<ref>      Git ref (tag/branch/commit) to compare TO   (default: HEAD)
+    --json          Output result as JSON
+    --no-color      Disable coloured output
+    -h, --help      Show this help message
+    --version       Show version
+
+  Examples:
+    smi_calc                                  # Auto-detect from latest tag → HEAD
+    smi_calc --from=v1.0.0 --to=v1.1.0        # Between two tagged releases
+    smi_calc --from=master --to=develop --json # JSON output for CI
+
+DOCOPT
+
+WORKSPACE_ROOT = File.expand_path('..', __dir__)
+
+# Directories to exclude from module counting
+EXCLUDE_DIRS = %w[Build build build_mingw .git test].freeze
+
+#==================================================================================================
+# Colours
+#==================================================================================================
+
+module Colors
+  RESET   = "\e[0m"
+  RED     = "\e[31m"
+  GREEN   = "\e[32m"
+  YELLOW  = "\e[33m"
+  CYAN    = "\e[36m"
+  MAGENTA = "\e[35m"
+  BOLD    = "\e[1m"
+end
+
+#==================================================================================================
+# Helpers
+#==================================================================================================
+
+def colorize(text, color, enabled)
+  enabled ? "#{color}#{text}#{Colors::RESET}" : text
+end
+
+def excluded?(path)
+  EXCLUDE_DIRS.any? { |dir| path.include?("/#{dir}/") || path.include?("\\#{dir}\\") }
+end
+
+# Count all .c source files in the workspace (excluding build/test dirs)
+def count_total_modules
+  Dir.glob(File.join(WORKSPACE_ROOT, '**/*.c'))
+     .reject { |f| excluded?(f) }
+     .count
+end
+
+# Resolve a git ref to a short human-readable label: prefer tag, fall back to short SHA
+def resolve_ref(ref)
+  # Try git describe (shows nearest tag + offset)
+  desc = `git -C "#{WORKSPACE_ROOT}" describe --tags --always "#{ref}" 2>nul`.strip
+  sha  = `git -C "#{WORKSPACE_ROOT}" rev-parse --short "#{ref}" 2>nul`.strip
+  desc.empty? ? ref : "#{desc} (#{sha})"
+end
+
+# Use git diff --name-status to get added/changed/deleted .c files between two refs
+def git_diff_stats(from_ref, to_ref)
+  raw = `git -C "#{WORKSPACE_ROOT}" diff --name-status "#{from_ref}" "#{to_ref}" 2>&1`
+
+  if $?.exitstatus != 0
+    warn "ERROR: git diff failed:\n#{raw}"
+    exit 1
+  end
+
+  fa = 0
+  fc = 0
+  fd = 0
+
+  raw.each_line do |line|
+    status, file = line.strip.split(/\s+/, 2)
+    next unless file&.end_with?('.c')
+    next if excluded?(file)
+
+    case status
+    when /^A/ then fa += 1
+    when /^M/ then fc += 1
+    when /^D/ then fd += 1
+    when /^R/ then fc += 1  # Renamed = changed
+    end
+  end
+
+  { fa: fa, fc: fc, fd: fd }
+end
+
+# Compute SMI; returns nil if Mt is zero (undefined)
+def calculate_smi(mt, fa, fc, fd)
+  return nil if mt.zero?
+
+  ((mt - (fa + fc + fd)).to_f / mt).clamp(0.0, 1.0)
+end
+
+# Map SMI to a human-readable stability label
+def stability_label(smi)
+  case smi
+  when 0.95..1.01 then 'Highly Stable'
+  when 0.80..0.95 then 'Stable'
+  when 0.60..0.80 then 'Moderately Stable'
+  when 0.40..0.60 then 'Unstable'
+  else                  'Highly Unstable'
+  end
+end
+
+# Pick colour based on SMI score
+def smi_color(smi)
+  case smi
+  when 0.90..1.01 then Colors::GREEN
+  when 0.70..0.90 then Colors::YELLOW
+  else                  Colors::RED
+  end
+end
+
+# Print a section banner
+def banner(text, use_color)
+  bar = '=' * 66
+  puts colorize(bar, Colors::CYAN, use_color)
+  puts colorize("  #{text}", Colors::BOLD, use_color)
+  puts colorize(bar, Colors::CYAN, use_color)
+end
+
+#==================================================================================================
+# Main
+#==================================================================================================
+
+begin
+  args = Docopt.docopt(DOCSTRING, version: VERSION)
+rescue Docopt::Exit => e
+  puts e.message
+  exit
+end
+
+use_color  = !args['--no-color']
+json_mode  = args['--json']
+to_ref     = args['--to'] || 'HEAD'
+
+# Default FROM: most recent tag; fall back to first commit if no tags exist
+default_from = `git -C "#{WORKSPACE_ROOT}" describe --tags --abbrev=0 2>nul`.strip
+default_from = `git -C "#{WORKSPACE_ROOT}" rev-list --max-parents=0 HEAD 2>nul`.strip if default_from.empty?
+from_ref = args['--from'] || default_from
+
+mt         = count_total_modules
+stats      = git_diff_stats(from_ref, to_ref)
+fa         = stats[:fa]
+fc         = stats[:fc]
+fd         = stats[:fd]
+from_label = resolve_ref(from_ref)
+to_label   = resolve_ref(to_ref)
+source     = "git diff  FROM: #{from_label}  →  TO: #{to_label}"
+
+smi   = calculate_smi(mt, fa, fc, fd)
+label = smi ? stability_label(smi) : 'N/A (no modules found)'
+
+#==================================================================================================
+# Output
+#==================================================================================================
+
+if json_mode
+  result = {
+    from:   from_label,
+    to:     to_label,
+    mt:     mt,
+    fa:     fa,
+    fc:     fc,
+    fd:     fd,
+    delta:  fa + fc + fd,
+    smi:    smi&.round(4),
+    label:  label
+  }
+  puts JSON.pretty_generate(result)
+  exit
+end
+
+banner('Software Maturity Index (SMI) Calculator', use_color)
+puts
+
+puts "  Source  : #{colorize(source, Colors::MAGENTA, use_color)}"
+puts
+
+puts "  Mt  (total modules)     : #{colorize(mt.to_s, Colors::CYAN, use_color)}"
+puts "  Fa  (modules added)     : #{colorize(fa.to_s, Colors::YELLOW, use_color)}"
+puts "  Fc  (modules changed)   : #{colorize(fc.to_s, Colors::YELLOW, use_color)}"
+puts "  Fd  (modules deleted)   : #{colorize(fd.to_s, Colors::YELLOW, use_color)}"
+puts "  Sum (Fa + Fc + Fd)      : #{colorize((fa + fc + fd).to_s, Colors::YELLOW, use_color)}"
+puts
+
+if smi
+  smi_str = format('%.4f', smi)
+  puts "  SMI = (#{mt} - #{fa + fc + fd}) / #{mt} = #{colorize(smi_str, smi_color(smi), use_color)}"
+  puts "  Stability: #{colorize(label, smi_color(smi), use_color)}"
+else
+  puts "  SMI = #{colorize('undefined', Colors::RED, use_color)} — Mt is zero, no modules found."
+end
+
+puts
+puts colorize('=' * 66, Colors::CYAN, use_color)

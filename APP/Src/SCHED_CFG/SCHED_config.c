@@ -82,7 +82,7 @@ STATIC const SCHED_entry_st app_sched_table_s[] =
 	{ MRA_CLUSTER_tick,               SCHED_PERIOD_20MS,     0u },
 #endif /* HW_VARIANT == SUPER_PILL */
 	{ NVM_GEN2_tick,                  SCHED_PERIOD_50MS,     0u },
-	{ ERX_MGR_tick,                   SCHED_PERIOD_20MS,     0u },   /* the ERX folder: lost ERXs, port faults, and the ticks of AUTOCFG (autocfg_enabled is FALSE: no master) and ERX_RF */
+	{ ERX_MGR_tick,                   SCHED_PERIOD_20MS,     0u },   /* the ERX folder: lost ERXs, port faults, and the ticks of AUTOCFG (autocfg_enabled is FALSE: no master) and RF_AGG */
 
 	/* Kicked last, so a kick means a whole pass completed - a callout that hangs part-way
 	   through stops the kicks */

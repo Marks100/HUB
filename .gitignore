@@ -18,3 +18,10 @@ APP/test/build/
 APP/test/CodeCoverage/
 APP/file_list.txt
 file_list.txt
+
+# Local tool settings, release packages and generated reports
+.claude/settings.local.json
+Release_package/
+APP/build_time.csv
+APP/doc/doxygen/
+*.su

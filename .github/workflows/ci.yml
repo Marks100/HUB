@@ -1,13 +1,15 @@
-# HUB CI, three jobs that run side by side:
+# HUB CI, three jobs that run side by side, then the badges and the SMI:
 #   build        every hardware variant (make -C APP all builds SUPER_PILL and BLUE_PILL, each with its own BM and FBL),
-#                then the function documentation and the badges
+#                then the function documentation
 #   unit_tests   make -C APP test_unit_all: all the unit tests, the common modules' (xCOMMON_MODULES/test/unit_tests)
 #   sw_tests     make -C APP test_sw_all: all the software tests, HUB's own end to end tests (APP/test/sw_tests)
+#   badges       version, build, tests and the memory usage of BM, FBL and APP (SUPER_PILL), committed once, after the three above
+#   smi          the Software Maturity Index of the change
 #
-# This is the whole workflow in the repo, like AUTOCFG_HUB and Sleepy_sensor. The shared version in the build_env repo
+# This is the whole workflow in the repo, like MaxRx and Robak. The shared version in the build_env repo
 # (.github/workflows/embedded-ci.yml) is a private repo's workflow, which a public repo such as HUB cannot call.
 #
-# All three gate the run, and a release needs all three. The function docs and the badges are reported but do not fail it.
+# The first three gate the run, and a release needs all three. The function docs, the badges and the SMI are reported but do not fail it.
 name: CI
 
 on:
@@ -66,8 +68,11 @@ jobs:
             APP/Build/**/*.elf
             APP/Build/**/*.map
             APP/Build/**/*.flashpack
+            APP/Build/**/memory_analysis.csv
             BM/Build/**/*.hex
+            BM/Build/**/memory_analysis.csv
             FBL/Build/**/*.hex
+            FBL/Build/**/memory_analysis.csv
           if-no-files-found: warn
           retention-days: 60
 
@@ -88,17 +93,6 @@ jobs:
           path: function_docs/
           if-no-files-found: ignore
           retention-days: 60
-
-      - name: Generate and commit badges
-        if: always() && github.event_name != 'pull_request'
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ github.token }}   # --commit pushes with this, not the read-only submodule token checkout left
-        run: |
-          badge=BuildEnv/xBuildEnv/bin/badge_creator
-          ruby $badge --version-badge --yml "$BUILD_DIR/project.yml" --output .github/badges/version.svg
-          ruby $badge --build-badge APP/Build/SUPER_PILL/APP.elf --output .github/badges/build.svg
-          ruby $badge --commit .github/badges --also README.md   # the build writes the memory tables into the README
 
   # All the unit tests. They are the common modules' and run on the 32-bit host build in xCOMMON_MODULES/test/project.yml.
   # No firmware build and no signing secret: they need only the host compiler.
@@ -164,6 +158,107 @@ jobs:
           if-no-files-found: ignore
           retention-days: 60
 
+  # The badges, committed once, from what the three jobs above made: the version and the build badge, the tests badge from the software tests' JUnit
+  # file, and a memory usage pie chart for each of BM, FBL and APP (SUPER_PILL). Not on a pull request: nothing is pushed to one.
+  badges:
+    name: Badges
+    needs: [build, unit_tests, sw_tests]
+    if: always() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          token: ${{ secrets.SUBMODULE_PAT || github.token }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+
+      - run: gem install docopt terminal-table
+
+      - name: Download the build output
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: build-output-${{ github.sha }}
+          path: ci_artifacts/build
+
+      - name: Download the software test reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: sw-test-reports-${{ github.sha }}
+          path: ci_artifacts/sw_tests
+
+      - name: Generate and commit badges
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # --commit pushes with this, not the read-only submodule token checkout left
+        run: |
+          badge="ruby BuildEnv/xBuildEnv/bin/badge_creator"
+          mkdir -p .github/badges
+          $badge --version-badge --yml "$BUILD_DIR/project.yml" --output .github/badges/version.svg
+          $badge --build-badge ci_artifacts/build/APP/Build/SUPER_PILL/APP.elf --output .github/badges/build.svg
+
+          # The tests badge: the software tests' count, green when none failed
+          JUNIT=$(find ci_artifacts/sw_tests -name junit_tests_report.xml | head -1)
+          TESTS=$(grep -o '<testsuites tests="[0-9]*"' "$JUNIT" 2>/dev/null | grep -o '[0-9]*' || true)
+          FAILS=$(grep -o '<testsuites tests="[0-9]*" failures="[0-9]*"' "$JUNIT" 2>/dev/null | grep -o '[0-9]*"$' | tr -d '"' || true)
+          if [ -n "$TESTS" ] && [ "${FAILS:-1}" = "0" ]; then
+            $badge tests "${TESTS} passing" --value-color 44cc11 --output .github/badges/tests.svg
+          elif [ -n "$TESTS" ]; then
+            $badge tests "${FAILS} of ${TESTS} failing" --value-color e05d44 --output .github/badges/tests.svg
+          else
+            $badge tests "unknown" --value-color 9f9f9f --output .github/badges/tests.svg
+          fi
+
+          # One chart per image, from the memory report its build wrote: bm_memory.svg, fbl_memory.svg, app_memory.svg
+          for IMG in BM FBL APP; do
+            LOWER=$(echo "$IMG" | tr 'A-Z' 'a-z')
+            CSV="ci_artifacts/build/$IMG/Build/SUPER_PILL/memory_analysis.csv"
+            if [ -f "$CSV" ]; then
+              ruby BuildEnv/xBuildEnv/bin/memory_pie_chart "$CSV" \
+                --svg ".github/badges/${LOWER}_memory.svg" \
+                --title "HUB $IMG memory usage" --skip Shared
+            fi
+          done
+
+          ruby BuildEnv/xBuildEnv/bin/badge_creator --commit .github/badges
+
+  # The Software Maturity Index of the change (scripts/smi_calc, from the git history): reported, never failing
+  smi:
+    name: SMI
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.SUBMODULE_PAT || github.token }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.1'
+
+      - run: gem install docopt terminal-table
+
+      - name: Calculate Software Maturity Index (SMI)
+        continue-on-error: true
+        run: |
+          ruby scripts/smi_calc --no-color
+          ruby scripts/smi_calc --json > smi_report.json
+          cat smi_report.json
+
+      - name: Upload SMI report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smi-report-${{ github.sha }}
+          path: smi_report.json
+          if-no-files-found: ignore
+          retention-days: 60
   release_package:
     needs: [build, unit_tests, sw_tests]
     if: github.event_name == 'workflow_dispatch' && inputs.manual_release == true

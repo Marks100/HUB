@@ -173,5 +173,82 @@
             },
             "isBackground": true,
         },
+        {
+            "label": "BM_clean",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/BM" },
+            "command": "mingw32-make.exe bm_clean",
+            "group": "build"
+        },
+        {
+            "label": "FBL_clean",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/FBL" },
+            "command": "mingw32-make.exe fbl_clean",
+            "group": "build"
+        },
+        {
+            "label": "APP_clean",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/APP" },
+            "command": "mingw32-make.exe build_clean",
+            "group": "build"
+        },
+        {
+            "label": "full_image_with_eol",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/APP" },
+            "command": "mingw32-make.exe full_image_with_eol",
+            "group": "build"
+        },
+        {
+            "label": "BM_object_stats",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/BM" },
+            "command": "mingw32-make.exe object_stats",
+            "group": "none"
+        },
+        {
+            "label": "FBL_object_stats",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/FBL" },
+            "command": "mingw32-make.exe object_stats",
+            "group": "none"
+        },
+        {
+            "label": "APP_warnings",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/APP" },
+            "command": "mingw32-make.exe warnings_parser",
+            "group": "none"
+        },
+        {
+            "label": "list_make_targets",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/APP" },
+            "command": "mingw32-make.exe list",
+            "group": "none"
+        },
+        {
+            "label": "doc_functions",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/APP" },
+            "command": "mingw32-make.exe doc_functions",
+            "group": "none"
+        },
+        {
+            "label": "memory_stats_all",
+            "dependsOn": [ "BM_memory_stats", "FBL_memory_stats", "APP_memory_stats" ],
+            "dependsOrder": "sequence",
+            "group": "none"
+        },
+        {
+            "label": "Generate Function Documentation (Current File)",
+            "type": "shell",
+            "options": { "cwd": "${workspaceFolder}/APP" },
+            "command": "ruby",
+            "args": [ "-S", "c_function_documenter", "${file}" ],
+            "presentation": { "reveal": "always", "panel": "new" }
+        },
     ]
 }

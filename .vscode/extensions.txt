@@ -1,0 +1,41 @@
+# VS Code extensions for HUB. One per line: <publisher.name>@<version>. '#' starts a comment.
+# Versions are the newest ones found in the installed VS Code 1.85.1 / 1.91.1 portable sets; not yet tried on 1.150.0.
+# Install each with:  code --install-extension <id>@<version>
+
+# --- Used by files in this repo ---
+# C/C++ IntelliSense, and the "Ceedling Debug" cppdbg launch config (.vscode/launch.json, c_cpp_properties.json)
+ms-vscode.cpptools@1.21.6
+# Cortex-Debug: the STM32F103 "cortex-debug" launch configs (J-Link, SWO, SVD file)
+marus25.cortex-debug@1.12.1
+# Cortex-Debug dependencies
+mcu-debug.debug-tracker-vscode@0.0.15
+mcu-debug.memory-view@0.0.25
+mcu-debug.peripheral-viewer@1.4.6
+mcu-debug.rtos-views@0.0.7
+# C/C++ Runner: the C_Cpp_Runner.* keys in .vscode/settings.json
+franneck94.c-cpp-runner@9.4.8
+# Ruby: Ceedling and its helper scripts (the helper scripts and the Ceedling tests)
+shopify.ruby-lsp@0.7.14
+misogi.ruby-rubocop@0.8.6
+# Draw.io diagrams (5 .drawio files)
+hediet.vscode-drawio@1.6.6
+# Look at the .hex images
+ms-vscode.hexeditor@1.9.14
+# Task Runner Code: runs the tasks in .vscode/tasks.json
+sanaajani.taskrunnercode@0.3.0
+
+# --- AI assistant ---
+# Claude Code (the version installed in the portable 1.150.0 set)
+anthropic.claude-code@2.1.346
+
+# --- Used day to day in the earlier portable sets, not required by any project file ---
+mhutchie.git-graph@1.30.0
+usernamehw.errorlens@3.20.0
+cschlosser.doxdocgen@1.4.0
+jeff-hykin.better-cpp-syntax@1.27.1
+ms-vscode.cpptools-themes@2.0.0
+
+# --- Left out on purpose (add a line if you want them) ---
+# eamodio.gitlens, github.vscode-pull-request-github, jbenden.c-cpp-flylint, jebbs.plantuml (no .puml files),
+# pkief.material-icon-theme, vscode-icons-team.vscode-icons, ms-vscode-remote.remote-ssh, vadimcn.vscode-lldb,
+# wgeck.odx-commander, ms-vscode.cpptools-extension-pack (bundle of the C++ ones above)

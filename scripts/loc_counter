@@ -1,0 +1,558 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+#==================================================================================================
+# Script:      loc_counter
+# Description: Counts LOC per module in a source directory, walks git history, and writes an
+#              HTML report with a per-module bar chart and a stacked-area LOC trend chart.
+# Usage:       loc_counter <src_dir> [options]
+#==================================================================================================
+
+require 'docopt'
+require 'date'
+require 'json'
+require 'set'
+
+#==================================================================================================
+# Constants
+#==================================================================================================
+
+VERSION = '1.2.0'
+
+DOCSTRING = <<~DOCOPT
+  Lines-of-Code Counter
+
+  Counts non-blank, non-comment lines of C/H source files per module, walks git history,
+  and writes a self-contained HTML report with a bar chart and a stacked-area trend chart.
+
+  Usage:
+    loc_counter <src_dir> [options]
+    loc_counter -h | --help
+    loc_counter --version
+
+  Arguments:
+    <src_dir>              Root directory to scan (relative to repo root)
+
+  Options:
+    -o, --output=FILE      Output HTML file [default: loc_report.html]
+    --branch=BRANCH        Branch to walk for history [default: HEAD]
+    --max-commits=N        Maximum commits to sample; 0 = all history [default: 0]
+    --extensions=LIST      Comma-separated file extensions to count [default: c,h]
+    --exclude=LIST         Comma-separated module names to exclude
+    --min-loc=N            Hide modules with fewer than N lines [default: 0]
+    --sort=KEY             Sort bars: name | loc [default: loc]
+    --title=TEXT           Chart title [default: Lines of Code per Module]
+    --no-color             Disable coloured terminal output
+    -v, --verbose          Print each module count to stdout
+    -h, --help             Show this help message
+    --version              Show version
+
+  Examples:
+    loc_counter xCOMMON_MODULES/Src
+    loc_counter xCOMMON_MODULES/Src --branch=main --max-commits=60
+    loc_counter xCOMMON_MODULES/Src --branch=develop --exclude=MCAL,test
+    loc_counter xCOMMON_MODULES/Src --min-loc=50 --sort=name --verbose
+
+DOCOPT
+
+#==================================================================================================
+# Value Objects
+#==================================================================================================
+
+ModuleStat = Struct.new( :name, :loc, :total_lines, :file_count )
+# module_locs: Hash { module_name => loc } for every module seen at that commit
+TrendPoint = Struct.new( :hash, :date, :subject, :module_locs )
+
+#==================================================================================================
+# Helpers
+#==================================================================================================
+
+def colorize( text, color, enabled )
+  enabled ? "#{color}#{text}\e[0m" : text
+end
+
+def thousands( n )
+  n.to_s.reverse.gsub( /(\d{3})(?=\d)/, '\\1,' ).reverse
+end
+
+def count_lines_in_content( content )
+  loc      = 0
+  total    = 0
+  in_block = false
+
+  content.each_line do |raw|
+    line   = raw.strip
+    total += 1
+
+    next if line.empty?
+
+    if in_block
+      in_block = false if line.include?( '*/' )
+      next
+    end
+
+    if line.start_with?( '/*' )
+      in_block = !line.include?( '*/' )
+      next
+    end
+
+    next if line.start_with?( '//' )
+
+    loc += 1
+  end
+
+  [ loc, total ]
+end
+
+def count_lines( path )
+  count_lines_in_content( File.read( path, encoding: 'binary' ) )
+rescue Errno::ENOENT, Errno::EACCES
+  [ 0, 0 ]
+end
+
+def scan_module( dir, extensions )
+  loc_total   = 0
+  line_total  = 0
+  file_count  = 0
+
+  Dir.glob( File.join( dir, '**', "*.{#{extensions.join( ',' )}}" ) ) do |path|
+    loc, lines  = count_lines( path )
+    loc_total  += loc
+    line_total += lines
+    file_count += 1
+  end
+
+  [ loc_total, line_total, file_count ]
+end
+
+def collect_module_stats( src_dir, extensions, exclude_set )
+  groups = Hash.new { |h, k| h[k] = [] }
+
+  Dir.glob( File.join( src_dir, '**', "*.{#{extensions.join( ',' )}}" ) ) do |path|
+    rel     = path.sub( /\A#{Regexp.escape( src_dir )}\/?/, '' )
+    dir     = File.dirname( rel )
+    parts   = dir.split( '/' )
+    next if exclude_set.any? { |ex| parts.include?( ex ) }
+    groups[dir] << path
+  end
+
+  groups.filter_map do |dir, files|
+    loc_total  = 0
+    line_total = 0
+    files.each do |f|
+      loc, lines  = count_lines( f )
+      loc_total  += loc
+      line_total += lines
+    end
+    ModuleStat.new( dir, loc_total, line_total, files.size )
+  end
+end
+
+def apply_filters( stats, min_loc, sort_key )
+  filtered = stats.reject { |s| s.loc < min_loc }
+
+  case sort_key
+  when 'name' then filtered.sort_by( &:name )
+  else              filtered.sort_by { |s| -s.loc }
+  end
+end
+
+def print_stats( stats, use_color )
+  max_loc   = stats.map( &:loc ).max || 1
+  bar_width = 30
+
+  stats.each do |s|
+    bar   = '█' * ( s.loc * bar_width / max_loc )
+    label = s.name.ljust( 22 )
+    count = s.loc.to_s.rjust( 6 )
+    puts colorize( "  #{label} #{count} LOC  #{bar}", "\e[36m", use_color )
+  end
+end
+
+#==================================================================================================
+# Git Context — submodule-aware
+#==================================================================================================
+
+# Returns { git_root: absolute_path, rel_src: path_relative_to_git_root }
+# Works whether src_dir is inside the top-level repo or inside a submodule.
+def resolve_git_context( src_dir )
+  abs_src  = File.realpath( src_dir )
+  git_root = `git -C "#{abs_src}" rev-parse --show-toplevel 2>#{File::NULL}`.strip
+  abort "Error: '#{src_dir}' is not inside a git repository" if git_root.empty?
+
+  rel_src = abs_src.sub( /\A#{Regexp.escape( git_root )}\/?/, '' )
+  { git_root: git_root, rel_src: rel_src }
+end
+
+#==================================================================================================
+# Git History
+#==================================================================================================
+
+def count_loc_at_commit( hash, git_root, rel_src, extensions, exclude_set )
+  # List all blobs under rel_src at this commit: "mode type blob_hash\tpath"
+  tree = `git -C "#{git_root}" ls-tree -r "#{hash}" "#{rel_src}" 2>#{File::NULL}`
+  return [] if tree.empty?
+
+  entries = tree.lines.filter_map do |line|
+    meta, path = line.chomp.split( "\t", 2 )
+    next unless path
+
+    relative = path.sub( /\A#{Regexp.escape( rel_src )}\/?/, '' )
+    dir      = File.dirname( relative )
+    parts    = dir.split( '/' )
+    next if dir == '.' || exclude_set.any? { |ex| parts.include?( ex ) }
+    next unless extensions.any? { |ext| path.end_with?( ".#{ext}" ) }
+
+    { mod_name: dir, blob_hash: meta.split( ' ' )[2] }
+  end
+
+  return [] if entries.empty?
+
+  stats_by_module = {}
+
+  # Read all blobs in a single cat-file --batch process — no per-file spawning
+  IO.popen( "git -C \"#{git_root}\" cat-file --batch", 'r+b' ) do |pipe|
+    entries.each do |e|
+      pipe.puts( e[:blob_hash] )
+      pipe.flush
+
+      header  = pipe.gets                       # "<hash> blob <size>\n"
+      next unless header
+
+      size    = header.split( ' ' )[2].to_i
+      content = pipe.read( size )
+      pipe.read( 1 )                            # trailing newline after blob data
+
+      loc, total = count_lines_in_content( content.to_s )
+      s = stats_by_module[e[:mod_name]] ||= ModuleStat.new( e[:mod_name], 0, 0, 0 )
+      stats_by_module[e[:mod_name]] = ModuleStat.new( e[:mod_name],
+                                                       s.loc         + loc,
+                                                       s.total_lines + total,
+                                                       s.file_count  + 1 )
+    end
+  end
+
+  stats_by_module.values
+end
+
+def available_branches( git_root )
+  `git -C "#{git_root}" branch -a --format=%(refname:short) 2>#{File::NULL}`.lines.map( &:strip ).reject( &:empty? )
+end
+
+def validate_branch!( branch, git_root )
+  return if system( "git -C \"#{git_root}\" rev-parse --verify \"#{branch}\" >#{File::NULL} 2>&1" )
+
+  branches = available_branches( git_root )
+  hint     = branches.empty? ? '' : "\n  Available branches:\n#{branches.map { |b| "    #{b}" }.join( "\n" )}"
+  abort "Error: branch '#{branch}' not found in this repository.#{hint}"
+end
+
+def fetch_commits( branch, git_root, rel_src, max_commits )
+  limit = max_commits > 0 ? "--max-count=#{max_commits} " : ''
+  cmd   = "git -C \"#{git_root}\" log --format=%H|%as|%s #{limit}#{branch} -- #{rel_src}"
+
+  `#{cmd}`.lines.map do |line|
+    parts = line.chomp.split( '|', 3 )
+    { hash: parts[0], date: parts[1], subject: parts[2] || '' }
+  end.reverse
+end
+
+def collect_trend_data( branch, git_root, rel_src, extensions, exclude_set, max_commits )
+  validate_branch!( branch, git_root )
+  commits = fetch_commits( branch, git_root, rel_src, max_commits )
+  abort "Error: no commits touch '#{rel_src}' on branch '#{branch}' (try increasing --max-commits)" if commits.empty?
+
+  $stderr.puts "Walking #{commits.size} commits on '#{branch}' (repo: #{git_root})..."
+
+  commits.map do |c|
+    $stderr.print "  #{c[:date]}  #{c[:hash][0, 7]}  "
+    stats     = count_loc_at_commit( c[:hash], git_root, rel_src, extensions, exclude_set )
+    mod_locs  = stats.each_with_object( {} ) { |s, h| h[s.name] = s.loc }
+    total_loc = stats.sum( &:loc )
+    $stderr.puts "#{thousands( total_loc )} LOC"
+    TrendPoint.new( c[:hash], c[:date], c[:subject], mod_locs )
+  end
+end
+
+#==================================================================================================
+# HTML Generation
+#==================================================================================================
+
+CHART_SCALES = <<~JS.freeze
+  scales: {
+    x: { ticks: { color: '#8b949e', maxRotation: 45 }, grid: { color: '#21262d' } },
+    y: { ticks: { color: '#8b949e' }, grid: { color: '#21262d' },
+         title: { display: true, text: 'LOC', color: '#8b949e' } }
+  }
+JS
+
+def stat_card( value, label )
+  <<~HTML
+    <div class="stat-card">
+      <div class="value">#{value}</div>
+      <div class="label">#{label}</div>
+    </div>
+  HTML
+end
+
+def bar_chart_js( stats )
+  labels     = stats.map { |s| s.name.to_json }.join( ', ' )
+  loc_values = stats.map( &:loc ).join( ', ' )
+
+  <<~JS
+    new Chart( document.getElementById( 'barChart' ), {
+      type: 'bar',
+      data: {
+        labels:   [#{labels}],
+        datasets: [{
+          label:           'LOC',
+          data:            [#{loc_values}],
+          backgroundColor: 'rgba(88,166,255,0.75)',
+          borderColor:     'rgba(88,166,255,1)',
+          borderWidth:     1,
+          borderRadius:    3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend:  { display: false },
+          tooltip: { callbacks: { label: c => ` ${c.parsed.y.toLocaleString()} LOC` } }
+        },
+        #{CHART_SCALES}
+      }
+    });
+  JS
+end
+
+def trend_chart_js( trend_data )
+  dates     = trend_data.map { |p| p.date.to_json }.join( ', ' )
+  tips      = trend_data.map { |p| "#{p.hash[0, 7]}: #{p.subject}".to_json }.join( ', ' )
+
+  # Union of all module names seen across all commits, sorted
+  all_modules = trend_data.flat_map { |p| p.module_locs.keys }.uniq.sort
+
+  palette = %w[
+    58a6ff  3fb950  ff7b72  ffa657  d2a8ff  79c0ff  56d364  f0883e
+    bc8cff  1f6feb  238636  da3633  d29922  6e40c9  0d419d  0d6727
+  ]
+
+  datasets = all_modules.each_with_index.map do |mod_name, idx|
+    color   = palette[idx % palette.size]
+    values  = trend_data.map { |p| p.module_locs.fetch( mod_name, 0 ) }.join( ', ' )
+
+    <<~DS.strip
+      {
+        label:           #{mod_name.to_json},
+        data:            [#{values}],
+        backgroundColor: '##{color}b0',
+        borderColor:     '##{color}',
+        borderWidth:     1,
+        fill:            true,
+        pointRadius:     2,
+        tension:         0.3
+      }
+    DS
+  end
+
+  <<~JS
+    const trendTips = [#{tips}];
+    new Chart( document.getElementById( 'trendChart' ), {
+      type: 'line',
+      data: {
+        labels:   [#{dates}],
+        datasets: [#{datasets.join( ",\n" )}]
+      },
+      options: {
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend:  { position: 'right', labels: { color: '#8b949e', boxWidth: 12, font: { size: 11 } } },
+          tooltip: {
+            callbacks: {
+              title:      ctx  => `${ctx[0].label} — ${trendTips[ctx[0].dataIndex]}`,
+              label:      ctx  => ` ${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} LOC`
+            }
+          }
+        },
+        scales: {
+          x: { stacked: true, ticks: { color: '#8b949e', maxRotation: 45 }, grid: { color: '#21262d' } },
+          y: { stacked: true, ticks: { color: '#8b949e' }, grid: { color: '#21262d' },
+               title: { display: true, text: 'LOC', color: '#8b949e' } }
+        }
+      }
+    });
+  JS
+end
+
+def total_loc_chart_js( trend_data )
+  dates  = trend_data.map { |p| p.date.to_json }.join( ', ' )
+  tips   = trend_data.map { |p| "#{p.hash[0, 7]}: #{p.subject}".to_json }.join( ', ' )
+  totals = trend_data.map { |p| p.module_locs.values.sum }.join( ', ' )
+
+  <<~JS
+    const totalTips = [#{tips}];
+    new Chart( document.getElementById( 'avgChart' ), {
+      type: 'line',
+      data: {
+        labels:   [#{dates}],
+        datasets: [{
+          label:           'Total LOC',
+          data:            [#{totals}],
+          backgroundColor: 'rgba(63,185,80,0.15)',
+          borderColor:     '#3fb950',
+          borderWidth:     2,
+          fill:            true,
+          pointRadius:     3,
+          tension:         0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              title: ctx => `${ctx[0].label} — ${totalTips[ctx[0].dataIndex]}`,
+              label: ctx => ` Total: ${ctx.parsed.y.toLocaleString()} LOC`
+            }
+          }
+        },
+        #{CHART_SCALES}
+      }
+    });
+  JS
+end
+
+def build_html( snapshot_stats, title, src_dir, extensions, trend_data )
+  total_loc   = snapshot_stats.sum( &:loc )
+  total_files = snapshot_stats.sum( &:file_count )
+  avg_loc     = ( total_loc.to_f / [snapshot_stats.size, 1].max ).round
+  generated   = DateTime.now.strftime( '%Y-%m-%d %H:%M' )
+
+  <<~HTML
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>#{title}</title>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+      <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body  { font-family: 'Segoe UI', system-ui, sans-serif; background: #0d1117; color: #e6edf3; padding: 32px; }
+        h1    { font-size: 1.5rem; font-weight: 600; margin-bottom: 4px; color: #58a6ff; }
+        h2    { font-size: 1.1rem; font-weight: 600; color: #58a6ff; margin: 32px 0 16px; }
+        .meta { font-size: 0.8rem; color: #8b949e; margin-bottom: 24px; }
+        .stats { display: flex; gap: 16px; margin-bottom: 32px; flex-wrap: wrap; }
+        .stat-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px 24px; min-width: 150px; }
+        .stat-card .value { font-size: 2rem; font-weight: 700; color: #58a6ff; }
+        .stat-card .label { font-size: 0.75rem; color: #8b949e; margin-top: 4px; }
+        .chart-wrap { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 24px; max-width: 1400px; margin-bottom: 32px; }
+        canvas { max-height: 520px; }
+        .btn { display: inline-block; margin-bottom: 10px; padding: 6px 14px; font-size: 0.8rem; font-family: inherit; cursor: pointer; border-radius: 6px; border: 1px solid #30363d; background: #21262d; color: #c9d1d9; }
+        .btn:hover { background: #30363d; }
+      </style>
+    </head>
+    <body>
+      <h1>#{title}</h1>
+      <div class="meta">
+        Scanned: #{src_dir} &nbsp;|&nbsp; Extensions: #{extensions.join( ', ' )} &nbsp;|&nbsp; Generated: #{generated}
+      </div>
+
+      <div class="stats">
+        #{stat_card( thousands( total_loc ),  'Total LOC' )}
+        #{stat_card( snapshot_stats.size,     'Modules' )}
+        #{stat_card( total_files,             'Source Files' )}
+        #{stat_card( thousands( avg_loc ),    'Avg LOC / Module' )}
+      </div>
+
+      <h2>LOC per Module</h2>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+
+      <h2>Total LOC over Time</h2>
+      <div class="chart-wrap"><canvas id="avgChart"></canvas></div>
+
+      <h2>LOC Trend per Module</h2>
+      <button class="btn" id="toggleAllBtn" onclick="toggleAllModules()">Deselect All</button>
+      <div class="chart-wrap" style="max-height:600px"><canvas id="trendChart"></canvas></div>
+
+      <script>
+        #{bar_chart_js( snapshot_stats )}
+        #{total_loc_chart_js( trend_data )}
+        #{trend_chart_js( trend_data )}
+        function toggleAllModules() {
+          const chart = Chart.getChart('trendChart');
+          const btn   = document.getElementById('toggleAllBtn');
+          const allHidden = chart.data.datasets.every( ds => ds.hidden );
+          chart.data.datasets.forEach( ds => { ds.hidden = !allHidden; } );
+          chart.update();
+          btn.textContent = allHidden ? 'Deselect All' : 'Select All';
+        }
+      </script>
+    </body>
+    </html>
+  HTML
+end
+
+#==================================================================================================
+# LocCounter
+#==================================================================================================
+
+class LocCounter
+  def initialize( options )
+    @src_dir     = options['<src_dir>']
+    @output      = options['--output']
+    @title       = options['--title']
+    @sort_key    = options['--sort']
+    @min_loc     = options['--min-loc'].to_i
+    @verbose     = options['--verbose']
+    @use_color   = !options['--no-color']
+    @extensions  = options['--extensions'].split( ',' ).map( &:strip )
+    @exclude     = options['--exclude'] ? options['--exclude'].split( ',' ).map( &:strip ).to_set : Set.new
+    @branch      = options['--branch']
+    @max_commits = options['--max-commits'].to_i
+  end
+
+  def run
+    validate!
+
+    ctx = resolve_git_context( @src_dir )
+
+    # Resolve HEAD to a real branch name if user left default
+    branch = if @branch == 'HEAD'
+               `git -C "#{ctx[:git_root]}" rev-parse --abbrev-ref HEAD 2>#{File::NULL}`.strip
+             else
+               @branch
+             end
+
+    snapshot = apply_filters(
+      collect_module_stats( @src_dir, @extensions, @exclude ),
+      @min_loc, @sort_key
+    )
+
+    print_stats( snapshot, @use_color ) if @verbose
+
+    trend = collect_trend_data( branch, ctx[:git_root], ctx[:rel_src],
+                                @extensions, @exclude, @max_commits )
+
+    File.write( @output, build_html( snapshot, @title, @src_dir, @extensions, trend ) )
+
+    puts "#{snapshot.size} modules, #{trend.size} commits → #{@output}"
+  end
+
+  private
+
+  def validate!
+    abort "Error: directory not found: #{@src_dir}" unless Dir.exist?( @src_dir )
+  end
+end
+
+#==================================================================================================
+# Entry Point
+#==================================================================================================
+
+if __FILE__ == $PROGRAM_NAME
+  options = Docopt.docopt( DOCSTRING, version: VERSION )
+  LocCounter.new( options ).run
+end

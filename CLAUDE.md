@@ -1,0 +1,46 @@
+# HUB
+
+Firmware for the hub of a vehicle's receiver network, on the STM32F103C8 (Cortex-M3): it powers and follows the ERX receivers on two ports, reads their identity,
+gathers the tyre sensor frames they hear, and answers a diagnostic tester on the vehicle's CAN, for itself and (`DIAG_GW`) for every ERX. Three images: BM (boot manager) ->
+FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same sources: `SUPER_PILL` (the default: panel, NRF24, ESP01, vehicle simulation) and `BLUE_PILL` (CAN, ERX, UDS).
+
+## Layout
+- `APP/`, `BM/`, `FBL/`: the three images (`Src/`, `Makefile`, `linker_script/`; the APP also has `sources.mk`, `project.yml` and `test/`). `Common_Src/`: code shared by them (HAL, `PROJ_CONFIG`,
+  `BOOT_HANDOFF`, `DATASET_CFG`, `FBL_NVM_BLOCKS`, `VPM_CFG`), `MEMORY_MAP/memory_map.ld`, and the build files (`image.mk`, `rules.mk`).
+- `xCOMMON_MODULES/`: a git submodule (Marks100/common_modules, tracking develop) holding the shared modules, the test models (`test/support/models/TMD_*`) and the virtual STM32F103
+  (`test/support/VHW_STM32F10X`). `BuildEnv/` is a submodule too (Marks100/build_env, tracking develop). A change inside a submodule shows as `m <name>` in this repo: commit it in the
+  submodule first, then commit the updated pointer here. Keep the two pins equal to the other projects' (MaxRx, Robak).
+- `Tool_cfg/`: CANFLASH, Lauterbach (Trace32), J-Flash, SVD, Doxygen, signing keys, tyre data. `scripts/`: `trace32`, `launch_vscode.bat`, `create_flash_pack`, `test_report`, `smi_calc`, `loc_counter`, `list_git_changes`.
+- `!BuildEnv_Launcher.bat` starts the build environment in `BuildEnv/` and opens `.vscode/HUB.code-workspace` (`scripts/launch_vscode.bat` installs the extensions of `.vscode/extensions.txt`).
+- Tool paths come from the `TTLD` environment variable (`C:\SVN_source\Tools`).
+
+## Build
+- In `APP/`: `make` (= `all`) builds every variant: BM, FBL, APP, the dataset, the combined image `Build/<variant>/BM_FBL_APP_combined.hex` and the flash pack. `make variant_blue_pill` is one board, `app_variant` the APP alone.
+  `RELEASE=y` is the size-optimised build. The signing secret `Tool_cfg/SigningKeys/hmac_secret.txt` is not in the repo (`openssl rand -hex 32`); CI uses the `HMAC_SECRET` secret.
+- `Common_Src/image.mk` is how BM, FBL and APP are built (compile, link, pad, CRC, sign, memory report); each image's Makefile only lists its sources and options. Every flash and RAM address is set once, in
+  `Common_Src/MEMORY_MAP/memory_map.ld`, which the three linker scripts INCLUDE. Not in it, because C and make cannot read a linker symbol: `NVM_BASE_ADDRESS` (`PROJ_config.h`) and the dataset table (`DATASET_config.h`, `APP/Makefile`).
+- A change of flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything (`Build/<variant>/build_flags.txt`).
+- CI (`.github/workflows/ci.yml`) builds, runs the unit and software tests, commits the badges and the memory charts, and runs the SMI.
+
+## Tests
+- Software tests (the whole APP running on the virtual STM32F103, `APP/test/sw_tests`): in `APP`, `make test_sw_all`, or one file with `make test_ERX_HEARTBEAT.test`. The library they link is built from
+  `APP/test/build_system/lib_sources.txt` and `lib_includes.txt`: a new xCOMMON module the APP uses must be added there too.
+- Unit tests of the xCOMMON modules: `make test_unit_all` (`xCOMMON_MODULES/test/project.yml`). It builds NO TMD models.
+
+## Rules from the owner
+- **Names:** no `app_` / `APP_` prefix on new things. Name by bus, module (`erx_`, `diag_gw_`) or job. Code shared by FBL and APP goes in `Common_Src`.
+- **No early returns:** one exit at the end of every function, guard with if-blocks.
+- **sw_tests are end-to-end** (the rule of MaxRx): drive and observe through the tester, the buses and the TMD models, not by calling firmware functions or reading firmware globals. Some of this project's older tests still do
+  (`test_ERX_HEARTBEAT`, `test_UDS_CLIENT`, `test_UDS_TESTER`): do not copy that into new ones.
+- **Helpers** shared between tests are named `helper_*`, never `test_*` (Ceedling treats `test_*` as a test).
+- **Models (TMD_*)** are the far end of a wire: no getters that expose their insides, never tested directly, never in the xCOMMON unit-test project. Faults are injected through ONE `set_fault` API.
+- Use the `C_defs.h` types where they fit (`false_true_et`, `off_on_et`, `low_high_et`, `disable_enable_et`, `pass_fail_et`).
+- Do requests literally and quickly. "A fixed array of 5" or "put it in the header" means exactly that.
+
+## Style
+C style rules: `.github/instructions/coding_style.instructions.md`.
+
+## Skills
+- Use the `grilling` skill (`.claude/skills/grilling/SKILL.md`, invoke it with the Skill tool) when the user says "grill me", "grill", "stress-test this" or similar, and before implementing a new module, a cross-module
+  refactor or an architecture change when key decisions are still open. Do not use it for small, clear-cut edits. While grilling, do not edit any files until the user confirms a shared understanding has been reached.
+- If the skill is not listed in the current session, read `.claude/skills/grilling/SKILL.md` and follow it directly.

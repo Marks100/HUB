@@ -1,20 +1,23 @@
 #!/bin/bash
 
-# Export ELF and combined HEX paths as Windows paths for Trace32.
-# Exact file names, not find patterns: a pattern like "*combined*.hex" also matched saved copies
-# such as BM_FBL_APP_combined_baseline_10makes.hex, the variable then held two paths, and Trace32
-# flashed whichever one find happened to list first.
-#
-# Every hardware variant builds into its own Build/<VARIANT>: SUPER_PILL unless HW_VARIANT says BLUE_PILL.
-VARIANT=${HW_VARIANT:-SUPER_PILL}
-APP_ELF=$PTLD/APP/Build/$VARIANT/APP.elf
-BM_ELF=$PTLD/BM/Build/$VARIANT/BM.elf
-FBL_ELF=$PTLD/FBL/Build/$VARIANT/FBL.elf
-COMBINED_HEX=$PTLD/APP/Build/$VARIANT/BM_FBL_APP_combined.hex
+# Export the three ELFs and the combined hex as Windows paths for Trace32, then start it.
+# Usage:  [VARIANT=BLUE_PILL] scripts/trace32      (PTLD is this project's folder when the build environment runs it)
+#   VARIANT  SUPER_PILL (default) or BLUE_PILL: the board variant under <image>/Build/<variant> (HW_VARIANT works too)
+# Exact file names, not find patterns: a pattern like "*combined*.hex" also matched saved copies such as
+# BM_FBL_APP_combined_baseline_10makes.hex, the variable then held two paths, and Trace32 flashed whichever one find happened to list first.
+# Three images: BM -> FBL -> APP. `make all` in APP builds them for every variant, `make variant_<name>` for one.
+ROOT=${PTLD:-$(cd "$(dirname "$0")/.." && pwd)}
+TOOL_CFG=$ROOT/Tool_cfg/Lauterbach
+VARIANT=${VARIANT:-${HW_VARIANT:-SUPER_PILL}}
+
+APP_ELF=$ROOT/APP/Build/$VARIANT/APP.elf
+BM_ELF=$ROOT/BM/Build/$VARIANT/BM.elf
+FBL_ELF=$ROOT/FBL/Build/$VARIANT/FBL.elf
+COMBINED_HEX=$ROOT/APP/Build/$VARIANT/BM_FBL_APP_combined.hex
 
 for f in "$APP_ELF" "$BM_ELF" "$FBL_ELF" "$COMBINED_HEX"; do
     if [ ! -f "$f" ]; then
-        echo "trace32: missing $f - build it first (make all in APP, or make variant_<name>)" >&2
+        echo "trace32: missing $f - build it first (make variant_$(echo "$VARIANT" | tr 'A-Z' 'a-z') in APP)" >&2
         exit 1
     fi
 done
@@ -24,5 +27,5 @@ export LAUTERBACH_BM_EXE=$(cygpath -w "$BM_ELF")
 export LAUTERBACH_FBL_EXE=$(cygpath -w "$FBL_ELF")
 export LAUTERBACH_COMBINED_EXE=$(cygpath -w "$COMBINED_HEX")
 
-# Launch Trace32 for ARM Cortex-M3 (STM32)
-cd $PTLD/Tool_cfg/Lauterbach && t32marm -c $PTLD/Tool_cfg/Lauterbach/config.t32 -s $PTLD/Tool_cfg/Lauterbach/stm32f103_attach.cmm &
+# Launch Trace32 for ARM Cortex-M3 (STM32F103): it attaches to the running target
+cd "$TOOL_CFG" && t32marm -c "$TOOL_CFG/config.t32" -s "$TOOL_CFG/stm32f103_attach.cmm" &
