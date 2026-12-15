@@ -88,7 +88,7 @@ Initialised in `main.c`, ticked by `SCHED_config.c` (2, 10 and 20 ms rows, the w
 - **Data:** `NVM_GEN2` blocks, `TYRE_DATA`, `SENSOR_NET`, `AP_MSG`, `TB` / `TB_CBK` (ThingsBoard).
 - **Vehicle simulation:** `ENGINE_SIM`, `CPS`, `APS`, `TCU`, `GKT_SHIFTER`, `MQB_CLUSTER`, `MRA_CLUSTER`.
 - **Panel:** `HMI_SH1106`, `MENU_NAV`, `BTN_MGR`, `BUZZER`, `WS2811`.
-- **Watchdog:** as in AUTOSAR, `WDGM` supervises the CANIF, DIAG_GW, UDS and ERX_MGR rows of the schedule (`APP/Src/WDGM_CFG`): each must run as often as expected in every 100 ms cycle, and `WDGM_tick()` (the last row) grants the `WDG` driver a 250 ms trigger condition (credit) only while they do. TIM2, a periodic 10 ms timer (the GPT), kicks the independent watchdog (IWDG, 5 s) from its interrupt, and only while there is credit. It is started just before the scheduler and stops while a debugger halts the core. An expiry is not recorded anywhere yet.
+- **Watchdog:** two layers, as AUTOSAR's without the routing layer: `WDGM` and the hardware driver `WDG_HW_STM32`, which `APP/Src/WDGM_CFG` gives it function pointers to. `WDGM` supervises the CANIF, DIAG_GW, UDS and ERX_MGR rows of the schedule: each must run as often as expected in every 100 ms cycle, and `WDGM_tick()` (the last row) grants a 250 ms credit (the trigger condition) only while they do. TIM2, a periodic 10 ms timer (the GPT) that `WDGM_init()` starts, kicks the independent watchdog (IWDG, 5 s) from its interrupt, and only while there is credit. It is started just before the scheduler and held while a debugger halts the core. An expiry is not recorded anywhere yet.
 
 ### UDS DIDs of the APP
 

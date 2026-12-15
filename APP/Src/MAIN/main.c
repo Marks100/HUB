@@ -9,7 +9,6 @@
 #include "DWT.h"
 #include "UID.h"
 #include "RNG.h"
-#include "WDG.h"
 #include "WDGM_config.h"
 #include "DBG_MGR.h"
 #include "BTN_MGR.h"
@@ -154,14 +153,10 @@ void app_main( void )
 
    UDS_init( &app_uds_init_cfg_s );
 
-   /* The watchdog last, once the slow init is done. WDGM (the last row of the schedule) grants it credit every cycle, and TIM2 (the GPT) kicks it,
-      at its own rate, while there is credit: the first grant must come within wdg_cfg_s.timeout_ms of this.
-      wdg_cfg_s.stop_in_debug holds it while a debugger halts the core. */
-   (void)WDG_init( &wdg_cfg_s );
-   (void)WDGM_init( &wdgm_hub_cfg_s );    /* a configuration that cannot be supervised is refused and never grants credit: the part resets */
-   HAL_TIM2_init();
-   HAL_TIM2_register_callback( wdgm_hub_gpt_callback );
-   (void)HAL_TIM2_start_periodic_ms( WDGM_HUB_GPT_PERIOD_MS );
+   /* The watchdog last, once the slow init is done: it starts the hardware watchdog and its timer (WDGM_config.c). WDGM_tick(), the last row of the
+      schedule, grants it credit every cycle, and the timer kicks it while there is credit: the first grant must come within the watchdog's timeout of this.
+      A configuration that cannot be supervised is refused and never grants credit: the part resets. */
+   (void)WDGM_init( &wdgm_hub_cfg_s );
 
    SCHED_init( &app_sched_cfg_s );
    SYSTICK_init( &systick_cfg_s, SystemCoreClock );

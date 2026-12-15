@@ -4,8 +4,9 @@
 *
 *   \details    WDGM (xCOMMON) grants the watchdog's trigger condition (a credit) only while every supervised entity (SE) below reports its checkpoint as often as expected.
 *               The SEs are the schedule rows that matter, each reporting in its wrapper in SCHED_config.c; WDGM_tick() is the last row.
-*               The hardware watchdog is kicked from TIM2, a periodic timer (HAL_TIM2_start_periodic_ms(): the GPT), by WDG_trigger_tick(), which spends the credit:
-*               the kicks come at the timer's rate and stop when the credit runs out.
+*               The hardware watchdog (the STM32 IWDG, WDG_HW_STM32) is kicked from TIM2, a periodic timer (HAL_TIM2_start_periodic_ms(): the GPT), which
+*               WDGM starts and which spends the credit: the kicks come at the timer's rate and stop when the credit runs out. This file is
+*               everything the project knows about it: the driver's functions, its configuration, and how its timer is started.
 */
 #ifndef WDGM_CONFIG_H
 #define WDGM_CONFIG_H
@@ -18,12 +19,15 @@
 /***************************************************************************************************
 **                              Defines                                                           **
 ***************************************************************************************************/
-/* The supervision cycle: the period of the WDGM_tick() row. The hardware watchdog (wdg_cfg_s) must time out well after
-   (WDGM_HUB_FAILED_TOLERANCE + 1) cycles */
+/* The supervision cycle: the period of the WDGM_tick() row. The hardware watchdog (WDGM_HUB_WDG_TIMEOUT_MS) must time out well after
+   the credit has run out */
 #define WDGM_HUB_CYCLE_MS               ( 100u )
 
 /* The GPT: the timer interrupt that kicks the hardware while there is credit. Its period is the rate the watchdog is kicked at */
 #define WDGM_HUB_GPT_PERIOD_MS          ( 10u )
+
+/* The hardware watchdog's timeout: a kick must come within it. The first credit is granted by the first WDGM_tick() after the scheduler starts */
+#define WDGM_HUB_WDG_TIMEOUT_MS         ( 5000u )
 
 /* The credit WDGM grants on each healthy cycle: it must outlast the next cycle and a timer period, so it never runs out between two good cycles.
    It is also how long the kicks go on after the last good cycle (the watchdog's own timeout is on top of that) */
@@ -47,8 +51,6 @@ typedef enum
 **                              Exported Globals                                                  **
 ***************************************************************************************************/
 extern const WDGM_cfg_st wdgm_hub_cfg_s;
-
-void wdgm_hub_gpt_callback( void );
 
 #endif /* WDGM_CONFIG_H multiple inclusion guard */
 

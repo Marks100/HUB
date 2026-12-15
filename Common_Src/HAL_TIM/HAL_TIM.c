@@ -474,7 +474,7 @@ void HAL_TIM2_stop( void )
 *   \note          Run HAL_TIM2_init() and HAL_TIM2_register_callback() first. The callback is called from the TIM2 interrupt, until
 *                  HAL_TIM2_stop(). The timer counts at HAL_TIM2_PERIODIC_TICKS_PER_MS a millisecond from the core clock (the timers'
 *                  clock is the core's, 72 MHz, with the APB1 prescaler at 2). HAL_TIM2_init() takes it back to the one-shot delay.
-*                  This is the watchdog's trigger: WDG_trigger_tick() is called from it (WDGM_config.c).
+*                  This is the watchdog's timer: WDGM_timer_tick() is called from it (wdgm_hub_timer_start() in WDGM_config.c).
 *
 ***************************************************************************************************/
 pass_fail_et HAL_TIM2_start_periodic_ms( u16_t period_ms )

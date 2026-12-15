@@ -6,7 +6,8 @@
 **                              Includes                                                          **
 ***************************************************************************************************/
 #include "WDGM_config.h"
-#include "WDG.h"
+#include "WDG_HW_STM32.h"
+#include "HAL_TIM.h"
 #include "SCHED_config.h"
 
 /***************************************************************************************************
@@ -37,35 +38,61 @@ STATIC const WDGM_se_cfg_st wdgm_hub_se_table_s[HUB_SE_COUNT] =
     [HUB_SE_ERX_MGR] = { HUB_SE_MIN( HUB_SE_RUNS_20MS ), HUB_SE_MAX( HUB_SE_RUNS_20MS ), HUB_SE_FAILED_TOLERANCE }
 };
 
+/* The hardware watchdog: the STM32's IWDG, held while a debugger halts the core so a breakpoint does not reset the part */
+STATIC const WDG_HW_cfg_st wdgm_hub_hw_cfg_s =
+{
+    .timeout_ms    = WDGM_HUB_WDG_TIMEOUT_MS,
+    .window_ms     = 0u,
+    .stop_in_debug = TRUE
+};
+
+/***************************************************************************************************
+**                              Private Function Prototypes                                       **
+***************************************************************************************************/
+STATIC pass_fail_et wdgm_hub_timer_start( void (*callback_func_p)( void ), u16_t period_ms );
+
 /* An expiry is not recorded anywhere yet (expired_func_p is NULL_P): the watchdog resets the part, and WDGM_get_expired_se() is only readable
    from a debugger before that. Where it is to be kept (the shared RAM, the NVM) is to be decided: the shared RAM is BM, FBL and APP's fixed layout */
 const WDGM_cfg_st wdgm_hub_cfg_s =
 {
-    .se_table       = wdgm_hub_se_table_s,
-    .num_se         = (u8_t)HUB_SE_COUNT,
-    .grace_cycles   = HUB_SE_GRACE_CYCLES,
+    .se_table             = wdgm_hub_se_table_s,
+    .num_se               = (u8_t)HUB_SE_COUNT,
+    .grace_cycles         = HUB_SE_GRACE_CYCLES,
+    .expired_func_p       = NULL_P,
+
     .trigger_condition_ms = WDGM_HUB_TRIGGER_CONDITION_MS,
-    .expired_func_p       = NULL_P
+    .timer_period_ms      = WDGM_HUB_GPT_PERIOD_MS,
+    .timer_start_func_p   = wdgm_hub_timer_start,
+
+    .hw_cfg_p             = &wdgm_hub_hw_cfg_s,
+    .hw_init_func_p       = WDG_HW_STM32_init,
+    .hw_kick_func_p       = WDG_HW_STM32_kick,
+    .hw_was_reset_func_p  = WDG_HW_STM32_was_reset_by_watchdog
 };
 
 /***************************************************************************************************
-**                              Public Functions                                                  **
+**                              Private Functions                                                 **
 ***************************************************************************************************/
 /*!
 ****************************************************************************************************
 *
-*   \brief         The GPT callback: TIM2's period has gone by, so the watchdog is kicked if WDGM has granted credit for it
+*   \brief         Start TIM2 as the watchdog's timer (the GPT): callback_func_p is called from its interrupt every period_ms
 *
 *   \author        MS
 *
-*   \return        none
+*   \param[in]     callback_func_p    What WDGM wants called (WDGM_timer_tick)
+*   \param[in]     period_ms          The period
 *
-*   \note          Called from the TIM2 interrupt, registered with HAL_TIM2_register_callback() in main.c
+*   \return        PASS when the timer runs
+*
+*   \note          TIM2 is the watchdog's: not for a delay (HAL_TIM2_start() is the one-shot use of it)
 *
 ***************************************************************************************************/
-void wdgm_hub_gpt_callback( void )
+STATIC pass_fail_et wdgm_hub_timer_start( void (*callback_func_p)( void ), u16_t period_ms )
 {
-    WDG_trigger_tick( WDGM_HUB_GPT_PERIOD_MS );
-}
+    HAL_TIM2_init();
+    HAL_TIM2_register_callback( callback_func_p );
 
+    return( HAL_TIM2_start_periodic_ms( period_ms ) );
+}
 /****************************** END OF FILE *******************************************************/

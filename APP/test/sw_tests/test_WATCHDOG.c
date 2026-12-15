@@ -2,7 +2,7 @@
 *               Author: mstewart
 *   \brief      The watchdog - software test
 *
-*   \details    The firmware starts the independent watchdog (wdg_cfg_s, 5 s) just before the scheduler. WDGM, the last row of the schedule,
+*   \details    The firmware starts the independent watchdog (5 s, WDGM_config.h) just before the scheduler. WDGM, the last row of the schedule,
 *               grants it credit while every supervised row ran as often as expected, and TIM2, a periodic timer (the GPT), kicks it while there is credit.
 *               The virtual STM32 counts the watchdog down on the clock of the test and resets the ECU when it reaches 0 (vhw_core_get_system_resets).
 *               A test runs the ECU for more than the timeout and sees no reset. Stopping either clock, as a failure would, SysTick (no more credit
@@ -21,7 +21,7 @@
 
 #include "SW_TEST_STUBS.h"
 
-#define TEST_WATCHDOG_TIMEOUT_MS        ( 5000u )    /* wdg_cfg_s.timeout_ms */
+#define TEST_WATCHDOG_TIMEOUT_MS        ( 5000u )    /* the watchdog's timeout (WDGM_HUB_WDG_TIMEOUT_MS) */
 #define TEST_WATCHDOG_MARGIN_MS         ( 500u )     /* past the timeout: the kick before the tick stopped was up to a supervision cycle ago */
 
 /*!
