@@ -179,6 +179,13 @@ jobs:
 
       - run: gem install docopt terminal-table
 
+      # What ./.github/actions/setup does for the build jobs: the build environment's tools (sVersion) on the PATH
+      - name: Put the build environment on the PATH
+        run: |
+          echo "${{ github.workspace }}/BuildEnv/xBuildEnv/bin" >> "$GITHUB_PATH"
+          echo "PTLD=${{ github.workspace }}" >> "$GITHUB_ENV"
+          chmod +x BuildEnv/xBuildEnv/bin/*
+
       - name: Download the build output
         uses: actions/download-artifact@v4
         continue-on-error: true
