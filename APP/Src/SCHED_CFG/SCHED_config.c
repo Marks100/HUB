@@ -12,7 +12,8 @@
 ***************************************************************************************************/
 #include "SCHED_config.h"
 #include "TIME_MGR.h"
-#include "WDG.h"
+#include "WDGM.h"
+#include "INTEGRATION_STUBS.h"
 #include "CANIF.h"
 #include "UDS.h"
 #include "UDS_CLIENT.h"
@@ -84,9 +85,9 @@ STATIC const SCHED_entry_st app_sched_table_s[] =
 	{ NVM_GEN2_tick,                  SCHED_PERIOD_50MS,     0u },
 	{ ERX_MGR_tick,                   SCHED_PERIOD_20MS,     0u },   /* the ERX folder: lost ERXs, port faults, and the ticks of AUTOCFG (autocfg_enabled is FALSE: no master) and RF_AGG */
 
-	/* Kicked last, so a kick means a whole pass completed - a callout that hangs part-way
-	   through stops the kicks */
-	{ WDG_kick,                       SCHED_PERIOD_10MS,     0u }
+	/* The watchdog: WDGM grants its credit, then the kick is run - in that order, so a pass that hangs part-way stops the kicks */
+	{ WDGM_tick,                      SCHED_PERIOD_10MS,     0u },
+	{ wdgm_sched_kick_tick,           SCHED_PERIOD_10MS,     0u }
 };
 
 const SCHED_cfg_st app_sched_cfg_s =

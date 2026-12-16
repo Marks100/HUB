@@ -16,6 +16,7 @@
 #include "NVM_GEN2.h"
 #include "CTRL_AXIS.h"
 #include "WDG_HW_STM32.h"
+#include "WDGM.h"
 #include "ESP01.h"
 #include "WIFI.h"
 #include "TB.h"
@@ -75,7 +76,8 @@ extern const SYSTICK_cfg_st             systick_cfg_s;
 extern const hw_crc_config_st           hw_crc_cfg_s;
 extern const DBG_MGR_cfg_st             dbg_mgr_cfg_s;
 extern const TIME_cfg_st                time_cfg_s;
-extern const WDG_HW_STM32_config_st     wdg_cfg_s;
+extern const WDGM_cfg_st                wdgm_cfg_s;
+void                                    wdgm_sched_kick_tick( void );
 extern const ERX_MGR_init_st            app_erx_mgr_init_s;
 
 /* Not fitted on BLUE_PILL: the display, buzzer and LEDs, the onboard button, the radio, and WiFi and cloud */
@@ -117,7 +119,7 @@ extern       u8_t                       app_cantp2_rx_buffer_g[ APP_NODE_RESPONS
 /* CAN stack, diagnostics and gateway */
 extern const CANIF_channel_cfg_st       canif_channels_s[APP_CAN_NUM_CHANNELS];
 extern const CANIF_tx_pdu_st            canif_tx_pdus_s[];
-extern const u16_t                      canif_num_tx_pdus_s;
+extern const CANIF_cfg_st               canif_cfg_s;
 extern const PDUR_route_st              pdur_routing_table_s[];
 extern const u16_t                      pdur_num_routes_s;
 extern const UDS_CLIENT_cfg_st          app_uds_client_cfg_s;

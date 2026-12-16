@@ -9,7 +9,6 @@
 #include "DWT.h"
 #include "UID.h"
 #include "RNG.h"
-#include "WDG.h"
 #include "DBG_MGR.h"
 #include "BTN_MGR.h"
 #include "ROTARY_MGR.h"
@@ -144,7 +143,7 @@ void app_main( void )
    CANTP_init( &app_cantp_instance_s, &app_cantp_cfg_s );
    CANTP_init( &app_cantp2_instance_s, &app_cantp2_cfg_s );
    MCP2515_init( &mcp2515_can2_instance_s, &mcp2515_can2_func_s, &mcp2515_can2_cfg_s );
-   CANIF_init( canif_channels_s, (u8_t)APP_CAN_NUM_CHANNELS, canif_tx_pdus_s, canif_num_tx_pdus_s );
+   CANIF_init( &canif_cfg_s );
    DIAG_GW_init( &app_diag_gw_cfg_s );
    UDS_CLIENT_init( &app_uds_client_cfg_s );
    DID_POLL_init();
@@ -153,6 +152,7 @@ void app_main( void )
 
    UDS_init( &app_uds_init_cfg_s );
    SCHED_init( &app_sched_cfg_s );
+   WDGM_init( &wdgm_cfg_s );      /* the IWDG starts here: the SCHED rows grant its credit and kick it */
    SYSTICK_init( &systick_cfg_s, SystemCoreClock );
    NVIC_EnableGlobalIRQ();
 }

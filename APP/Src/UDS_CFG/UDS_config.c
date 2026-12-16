@@ -204,18 +204,18 @@ STATIC UDS_subfunction_table_st clear_diagnostic_information_subfuncs_s[] =
    it is not a way to read the keys in the NVM. */
 STATIC const UDS_memory_cfg_st write_memory_cfg_s =
 {
-    .range_fp           = VPM_CLIENT_is_valid,
-    .read_fp            = NULL_P,
-    .write_fp           = uds_memory_write,
+    .range_func_p       = VPM_CLIENT_is_valid,
+    .read_func_p        = NULL_P,
+    .write_func_p       = uds_memory_write,
     .required_session   = UDS_SES_EXTENDED,
     .required_sec_level = APP_SECURITY_LEVEL_1
 };
 
 STATIC const UDS_memory_cfg_st read_memory_cfg_s =
 {
-    .range_fp           = uds_memory_is_readable,
-    .read_fp            = uds_memory_read,
-    .write_fp           = NULL_P,
+    .range_func_p       = uds_memory_is_readable,
+    .read_func_p        = uds_memory_read,
+    .write_func_p       = NULL_P,
     .required_session   = UDS_SES_EXTENDED,
     .required_sec_level = APP_SECURITY_LEVEL_1
 };
@@ -275,7 +275,7 @@ STATIC UDS_service_table_st uds_service_table_s[] =
 /*!
 ****************************************************************************************************
 *
-*   \brief         UDS_init_cfg_st.is_functional_route_fp - whether a request arrived on the functional address
+*   \brief         UDS_init_cfg_st.is_functional_route_func_p - whether a request arrived on the functional address
 *
 *   \author        mstewart
 *
@@ -298,7 +298,7 @@ const UDS_init_cfg_st app_uds_init_cfg_s =
     .buffer_p                = app_uds_buffer_g,
     .buffer_size             = APP_UDS_BUFFER_SIZE,
     .tick_period_ms          = SCHED_PERIOD_10MS,
-    .is_functional_route_fp  = uds_cfg_is_functional_route,
+    .is_functional_route_func_p  = uds_cfg_is_functional_route,
     .security_max_attempts   = APP_SECURITY_MAX_FAILED_ATTEMPTS,
     .security_lockout_ms     = APP_SECURITY_LOCKOUT_TIME_MS
 };
