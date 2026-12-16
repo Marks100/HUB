@@ -156,7 +156,7 @@ void app_main( void )
    /* The watchdog last, once the slow init is done: it starts the hardware watchdog and its timer (WDGM_config.c). WDGM_tick(), the last row of the
       schedule, grants it credit every cycle, and the timer kicks it while there is credit: the first grant must come within the watchdog's timeout of this.
       A configuration that cannot be supervised is refused and never grants credit: the part resets. */
-   (void)WDGM_init( &wdgm_hub_cfg_s );
+   WDGM_init( &wdgm_hub_cfg_s );
 
    SCHED_init( &app_sched_cfg_s );
    SYSTICK_init( &systick_cfg_s, SystemCoreClock );
