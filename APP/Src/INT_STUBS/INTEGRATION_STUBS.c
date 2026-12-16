@@ -145,14 +145,6 @@ const ERX_MGR_init_st app_erx_mgr_init_s =
     }
 };
 
-/***************************************************************************************************
-**                              WDG                                                               **
-***************************************************************************************************/
-const WDG_HW_STM32_config_st wdg_cfg_s =
-{
-    .timeout_ms = 5000u
-};
-
 #if ( HW_VARIANT == SUPER_PILL )
 /* Not fitted on BLUE_PILL: the display, buzzer and LEDs, the onboard button, the NRF24 radio, and the ESP01 WiFi with its cloud link */
 /***************************************************************************************************

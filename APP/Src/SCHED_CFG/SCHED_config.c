@@ -12,7 +12,7 @@
 ***************************************************************************************************/
 #include "SCHED_config.h"
 #include "TIME_MGR.h"
-#include "WDG.h"
+#include "WDGM_config.h"
 #include "CANIF.h"
 #include "UDS.h"
 #include "UDS_CLIENT.h"
@@ -32,6 +32,10 @@
 ***************************************************************************************************/
 STATIC void sched_cfg_mcp2515_tick( void );
 STATIC void sched_cfg_cantp_tick( void );
+STATIC void sched_cfg_diag_gw_tick( void );
+STATIC void sched_cfg_canif_tick( void );
+STATIC void sched_cfg_uds_tick( void );
+STATIC void sched_cfg_erx_mgr_tick( void );
 #if ( HW_VARIANT == SUPER_PILL )
 STATIC void sched_cfg_buzzer_tick( void );
 STATIC void sched_cfg_btn_mgr_tick( void );
@@ -52,12 +56,12 @@ STATIC const SCHED_entry_st app_sched_table_s[] =
 {
 	{ TIME_increment_time,            SCHED_PERIOD_10MS,     0u },
 	{ sched_cfg_mcp2515_tick,         SCHED_PERIOD_2MS,      0u },
-	{ DIAG_GW_tick,                   SCHED_PERIOD_2MS,      0u },
+	{ sched_cfg_diag_gw_tick,         SCHED_PERIOD_2MS,      0u },
 	{ UDS_CLIENT_tick,                SCHED_PERIOD_10MS,     0u },
 	{ DID_POLL_tick,                 SCHED_PERIOD_100MS,    0u },
-	{ CANIF_tick,                     SCHED_PERIOD_2MS,      0u },
+	{ sched_cfg_canif_tick,           SCHED_PERIOD_2MS,      0u },
 	{ sched_cfg_cantp_tick,           SCHED_PERIOD_2MS,      0u },
-	{ UDS_tick,                       SCHED_PERIOD_10MS,     0u },
+	{ sched_cfg_uds_tick,             SCHED_PERIOD_10MS,     0u },
 	{ MSG_SCHED_tick,                 SCHED_PERIOD_20MS,     0u },
 	{ sched_cfg_cps_tick,             SCHED_PERIOD_20MS,     0u },
 	{ sched_cfg_aps_tick,             SCHED_PERIOD_20MS,     0u },
@@ -82,11 +86,11 @@ STATIC const SCHED_entry_st app_sched_table_s[] =
 	{ MRA_CLUSTER_tick,               SCHED_PERIOD_20MS,     0u },
 #endif /* HW_VARIANT == SUPER_PILL */
 	{ NVM_GEN2_tick,                  SCHED_PERIOD_50MS,     0u },
-	{ ERX_MGR_tick,                   SCHED_PERIOD_20MS,     0u },   /* the ERX folder: lost ERXs, port faults, and the ticks of AUTOCFG (autocfg_enabled is FALSE: no master) and RF_AGG */
+	{ sched_cfg_erx_mgr_tick,         SCHED_PERIOD_20MS,     0u },   /* the ERX folder: lost ERXs, port faults, and the ticks of AUTOCFG (autocfg_enabled is FALSE: no master) and RF_AGG */
 
-	/* Kicked last, so a kick means a whole pass completed - a callout that hangs part-way
-	   through stops the kicks */
-	{ WDG_kick,                       SCHED_PERIOD_10MS,     0u }
+	/* Last, so it judges a whole pass, and grants the watchdog's credit (the GPT kicks on it) only while every supervised row (WDGM_config.c) ran as often as expected:
+	   a callout that hangs part-way through, or a row that stopped, stops the credit */
+	{ WDGM_tick,                      WDGM_HUB_CYCLE_MS,     0u }
 };
 
 const SCHED_cfg_st app_sched_cfg_s =
@@ -124,6 +128,35 @@ STATIC void sched_cfg_cantp_tick( void )
 	CANTP_tick( &app_cantp2_instance_s );
 }
 
+/*!
+****************************************************************************************************
+*
+*   \brief         The rows the watchdog supervises: the task, then its checkpoint (WDGM_config.h)
+*
+***************************************************************************************************/
+STATIC void sched_cfg_diag_gw_tick( void )
+{
+	DIAG_GW_tick();
+	WDGM_checkpoint( (u8_t)HUB_SE_DIAG_GW );
+}
+
+STATIC void sched_cfg_canif_tick( void )
+{
+	CANIF_tick();
+	WDGM_checkpoint( (u8_t)HUB_SE_CANIF );
+}
+
+STATIC void sched_cfg_uds_tick( void )
+{
+	UDS_tick();
+	WDGM_checkpoint( (u8_t)HUB_SE_UDS );
+}
+
+STATIC void sched_cfg_erx_mgr_tick( void )
+{
+	ERX_MGR_tick();
+	WDGM_checkpoint( (u8_t)HUB_SE_ERX_MGR );
+}
 #if ( HW_VARIANT == SUPER_PILL )
 STATIC void sched_cfg_buzzer_tick( void )
 {
