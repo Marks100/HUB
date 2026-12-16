@@ -19,6 +19,9 @@ STATIC HAL_TIM_func_type HAL_TIM4_func_p = NULL_P;
  * checks this to decide whether to tear itself down (one-shot) or keep running (periodic). */
 STATIC false_true_et hal_tim1_periodic_s = FALSE;
 
+/* TRUE while TIM2 runs periodic (HAL_TIM2_start_periodic_ms(), a GPT channel): the update ISR then leaves it running. FALSE: the one-shot delay (start()/stop()) */
+STATIC false_true_et hal_tim2_periodic_s = FALSE;
+
 /* Input-capture callbacks, indexed by channel (1-4 -> index 0-3) */
 STATIC HAL_TIM_IC_callback_ft hal_tim2_ic_callback_s[4] = { NULL_P };
 STATIC HAL_TIM_IC_callback_ft hal_tim3_ic_callback_s[4] = { NULL_P };
@@ -97,6 +100,7 @@ void HAL_TIM2_init( void )
 	TIM_TimeBaseStructure.TIM_RepetitionCounter = 0u;
 	TIM_TimeBaseInit( TIM2, &TIM_TimeBaseStructure );
 	TIM_ITConfig( TIM2, TIM_IT_Update, ENABLE );
+	hal_tim2_periodic_s = FALSE;
 	
 	/* Keep disabled for now until needed */
 	TIM_Cmd( TIM2, DISABLE );
@@ -452,7 +456,50 @@ void HAL_TIM2_start( void )
 ***************************************************************************************************/
 void HAL_TIM2_stop( void )
 {
+	hal_tim2_periodic_s = FALSE;
 	TIM_Cmd( TIM2, DISABLE );
+}
+
+/*!
+****************************************************************************************************
+*
+*   \brief         Timer 2 Start periodic: a general purpose timer (GPT) channel that calls the registered callback every period_ms
+*
+*   \author        MS
+*
+*   \param[in]     period_ms    1 to HAL_TIM2_PERIODIC_MAX_MS
+*
+*   \return        PASS when started, FAIL for a period it cannot do (0, or over the maximum): the timer is then left as it was
+*
+*   \note          Run HAL_TIM2_init() and HAL_TIM2_register_callback() first. The callback is called from the TIM2 interrupt, until
+*                  HAL_TIM2_stop(). The timer counts at HAL_TIM2_PERIODIC_TICKS_PER_MS a millisecond from the core clock (the timers'
+*                  clock is the core's, 72 MHz, with the APB1 prescaler at 2). HAL_TIM2_init() takes it back to the one-shot delay.
+*                  This is the watchdog's timer: the IWDG driver's tick is called from it (wdgm_hub_timer_start() in WDGM_config.c).
+*
+***************************************************************************************************/
+pass_fail_et HAL_TIM2_start_periodic_ms( u16_t period_ms )
+{
+	pass_fail_et                result = FAIL;
+	TIM_TimeBaseInitTypeDef     TIM_TimeBaseStructure;
+
+	if( ( period_ms > 0u ) && ( period_ms <= HAL_TIM2_PERIODIC_MAX_MS ) )
+	{
+		TIM_TimeBaseStructInit( &TIM_TimeBaseStructure );
+
+		TIM_TimeBaseStructure.TIM_Prescaler         = (u16_t)( ( SystemCoreClock / ( HAL_TIM2_PERIODIC_TICKS_PER_MS * 1000u ) ) - 1u );
+		TIM_TimeBaseStructure.TIM_CounterMode       = TIM_CounterMode_Up;
+		TIM_TimeBaseStructure.TIM_Period            = (u16_t)( ( period_ms * HAL_TIM2_PERIODIC_TICKS_PER_MS ) - 1u );
+		TIM_TimeBaseStructure.TIM_ClockDivision     = TIM_CKD_DIV1;
+		TIM_TimeBaseStructure.TIM_RepetitionCounter = 0u;
+		TIM_TimeBaseInit( TIM2, &TIM_TimeBaseStructure );
+
+		hal_tim2_periodic_s = TRUE;
+		HAL_TIM2_start();    /* clears the update event TIM_TimeBaseInit() raised, then counts from 0 */
+
+		result = PASS;
+	}
+
+	return( result );
 }
 
 /*!
@@ -567,7 +614,10 @@ void TIM2_IRQHandler ( void )
 
 	if( TIM_GetITStatus( TIM2, TIM_IT_Update ) )
 	{
-		HAL_TIM2_stop();
+		if( hal_tim2_periodic_s == FALSE )
+		{
+			HAL_TIM2_stop();    /* the one-shot delay is over */
+		}
 		TIM_ClearITPendingBit( TIM2, TIM_IT_Update );
 
 		if( HAL_TIM2_func_p != NULL_P )

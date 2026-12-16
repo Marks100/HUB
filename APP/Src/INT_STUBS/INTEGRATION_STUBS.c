@@ -145,60 +145,6 @@ const ERX_MGR_init_st app_erx_mgr_init_s =
     }
 };
 
-/***************************************************************************************************
-**                              WDGM - the IWDG, kicked from SCHED                                 **
-***************************************************************************************************/
-#define WDGM_KICK_PERIOD_MS                     ( 10u )     /* the SCHED row that kicks: SCHED_PERIOD_10MS */
-
-/* The IWDG has no interrupt here: its timer is a SCHED row, wdgm_sched_kick_tick(). A stuck main loop stops the rows, so the kicks stop too */
-STATIC void (*wdgm_kick_func_s)( void* ctx_p ) = NULL_P;
-STATIC void*  wdgm_kick_ctx_s                  = NULL_P;
-
-STATIC pass_fail_et wdgm_kick_timer_start( void (*callback_func_p)( void* ctx_p ), void* ctx_p, u16_t period_ms )
-{
-    wdgm_kick_func_s = callback_func_p;
-    wdgm_kick_ctx_s  = ctx_p;
-
-    return( ( period_ms == WDGM_KICK_PERIOD_MS ) ? PASS : FAIL );
-}
-
-void wdgm_sched_kick_tick( void )
-{
-    if( wdgm_kick_func_s != NULL_P )
-    {
-        wdgm_kick_func_s( wdgm_kick_ctx_s );
-    }
-}
-
-STATIC const WDG_HW_cfg_st wdgm_hw_cfg_s =
-{
-    .timeout_ms         = 5000u,
-    .window_ms          = 0u,
-    .stop_in_debug      = FALSE,
-    .timer_period_ms    = WDGM_KICK_PERIOD_MS,
-    .timer_start_func_p = wdgm_kick_timer_start
-};
-
-STATIC const WDGM_device_cfg_st wdgm_devices_s[] =
-{
-    {
-        .driver_p             = &WDG_HW_STM32_driver,
-        .hw_cfg_p             = &wdgm_hw_cfg_s,
-        .ctx_p                = NULL_P,
-        .trigger_condition_ms = 50u
-    }
-};
-
-const WDGM_cfg_st wdgm_cfg_s =
-{
-    .se_table       = NULL_P,
-    .num_se         = 0u,
-    .grace_cycles   = 0u,
-    .expired_func_p = NULL_P,
-    .device_table   = wdgm_devices_s,
-    .num_devices    = 1u
-};
-
 #if ( HW_VARIANT == SUPER_PILL )
 /* Not fitted on BLUE_PILL: the display, buzzer and LEDs, the onboard button, the NRF24 radio, and the ESP01 WiFi with its cloud link */
 /***************************************************************************************************

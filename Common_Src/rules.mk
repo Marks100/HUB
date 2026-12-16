@@ -96,12 +96,11 @@ APP_CFLAGS := -DFAULT_MGR_MAX_FAULTS=8 -DCANTP_MAX_FRAME_SIZE=8u -DCANTP_MAX_NUM
 #either s32k or stm32 currently supported
 CPU_TYPE                 := stm32f103
 
-# Hardware variant, SUPER_PILL or BLUE_PILL (Common_Src/PROJ_CONFIG/HAL_config.h), for APP, BM and FBL alike: a build
-# takes it from the command line (make variant_<name> in APP/) and the sub-makes APP starts for BM and FBL inherit it.
-# Every variant builds into its own Build/<VARIANT>, so one never links with another's objects.
+# Hardware variant, SUPER_PILL or BLUE_PILL (Common_Src/PROJ_CONFIG/HAL_config.h): the APP's alone. APP/Makefile gives the APP its own Build/<VARIANT> and
+# passes -DHW_VARIANT, so one variant never links with another's objects. BM and FBL are the same for every board (their outputs are byte for byte
+# the same for both), so they always build once into their own Build/, with no variant: no BM or FBL code may depend on it.
 HW_VARIANT               ?= SUPER_PILL
-BUILD_OUT_DIR            := Build/$(HW_VARIANT)
-CFLAGS                   += -DHW_VARIANT=$(HW_VARIANT)
+BUILD_OUT_DIR            := Build
 
 BUILD_ENV_BIN            := ../BuildEnv/xBuildEnv/bin
 COMMON_MODULES_DIR       := ../xCOMMON_MODULES/Src

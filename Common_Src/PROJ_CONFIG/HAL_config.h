@@ -5,7 +5,7 @@
 
 /***************************************************************************************************
 **  Hardware Variant Selection
-**  The build picks the variant: rules.mk passes -DHW_VARIANT=<name> to APP, BM and FBL
+**  The build picks the variant: APP/Makefile passes -DHW_VARIANT=<name> to the APP only (BM and FBL are the same for every board)
 **  (make variant_<name> in APP/). A compile without the flag falls back to the default here.
 ***************************************************************************************************/
 #define BLUE_PILL    1u

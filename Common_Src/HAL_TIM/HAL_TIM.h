@@ -7,6 +7,10 @@
 #include "HAL_config.h"
 #include "DBG_MGR.h"
 
+/* HAL_TIM2_start_periodic_ms(): the periods it takes. The counter runs at HAL_TIM2_PERIODIC_TICKS_PER_MS a millisecond, in a 16 bit auto-reload */
+#define HAL_TIM2_PERIODIC_TICKS_PER_MS      ( 10u )
+#define HAL_TIM2_PERIODIC_MAX_MS            ( 6553u )
+
 /***************************************************************************************************
 **                              Defines                                                           **
 ***************************************************************************************************/
@@ -48,6 +52,7 @@ void HAL_TIM1_start_periodic( u16_t period );
 void HAL_TIM1_set_period( u16_t period );
 void HAL_TIM1_set_reload( u16_t period );
 void HAL_TIM2_start( void );
+pass_fail_et HAL_TIM2_start_periodic_ms( u16_t period_ms );
 void HAL_TIM3_start( void );
 void HAL_TIM1_stop( void );
 void HAL_TIM2_stop( void );

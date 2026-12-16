@@ -204,18 +204,18 @@ STATIC UDS_subfunction_table_st clear_diagnostic_information_subfuncs_s[] =
    it is not a way to read the keys in the NVM. */
 STATIC const UDS_memory_cfg_st write_memory_cfg_s =
 {
-    .range_func_p       = VPM_CLIENT_is_valid,
-    .read_func_p        = NULL_P,
-    .write_func_p       = uds_memory_write,
+    .range_func_p           = VPM_CLIENT_is_valid,
+    .read_func_p            = NULL_P,
+    .write_func_p           = uds_memory_write,
     .required_session   = UDS_SES_EXTENDED,
     .required_sec_level = APP_SECURITY_LEVEL_1
 };
 
 STATIC const UDS_memory_cfg_st read_memory_cfg_s =
 {
-    .range_func_p       = uds_memory_is_readable,
-    .read_func_p        = uds_memory_read,
-    .write_func_p       = NULL_P,
+    .range_func_p           = uds_memory_is_readable,
+    .read_func_p            = uds_memory_read,
+    .write_func_p           = NULL_P,
     .required_session   = UDS_SES_EXTENDED,
     .required_sec_level = APP_SECURITY_LEVEL_1
 };

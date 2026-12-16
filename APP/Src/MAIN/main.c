@@ -9,6 +9,7 @@
 #include "DWT.h"
 #include "UID.h"
 #include "RNG.h"
+#include "WDGM_config.h"
 #include "DBG_MGR.h"
 #include "BTN_MGR.h"
 #include "ROTARY_MGR.h"
@@ -151,8 +152,13 @@ void app_main( void )
    HAL_CAN_set_rx_callback( APP_CAN_CH_MAIN, CANIF_rx_indication );
 
    UDS_init( &app_uds_init_cfg_s );
+
+   /* The watchdog last, once the slow init is done: it starts the hardware watchdog and its timer (WDGM_config.c). WDGM_tick(), the last row of the
+      schedule, grants it credit every cycle, and the timer kicks it while there is credit: the first grant must come within the watchdog's timeout of this.
+      A configuration that cannot be supervised is refused and never grants credit: the part resets. */
+   WDGM_init( &wdgm_hub_cfg_s );
+
    SCHED_init( &app_sched_cfg_s );
-   WDGM_init( &wdgm_cfg_s );      /* the IWDG starts here: the SCHED rows grant its credit and kick it */
    SYSTICK_init( &systick_cfg_s, SystemCoreClock );
    NVIC_EnableGlobalIRQ();
 }

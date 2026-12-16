@@ -19,7 +19,7 @@ FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same so
   `RELEASE=y` is the size-optimised build. The signing secret `Tool_cfg/SigningKeys/hmac_secret.txt` is not in the repo (`openssl rand -hex 32`); CI uses the `HMAC_SECRET` secret.
 - `Common_Src/image.mk` is how BM, FBL and APP are built (compile, link, pad, CRC, sign, memory report); each image's Makefile only lists its sources and options. Every flash and RAM address is set once, in
   `Common_Src/MEMORY_MAP/memory_map.ld`, which the three linker scripts INCLUDE. Not in it, because C and make cannot read a linker symbol: `NVM_BASE_ADDRESS` (`PROJ_config.h`) and the dataset table (`DATASET_config.h`, `APP/Makefile`).
-- A change of flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything (`Build/<variant>/build_flags.txt`).
+- A change of flags (`RELEASE`, `HW_VARIANT`, `FBL_OPTIMISATION`) rebuilds everything (`build_flags.txt` of each build folder). BM and FBL are the same for every board: built once into their own `Build/` (no variant, no `-DHW_VARIANT`), as in Robak and Sleepy Sensor; only the APP has `Build/<variant>/`. No BM or FBL code may depend on `HW_VARIANT`.
 - CI (`.github/workflows/ci.yml`) builds, runs the unit and software tests, commits the badges and the memory charts, and runs the SMI.
 
 ## Tests
@@ -27,6 +27,13 @@ FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same so
   `APP/test/build_system/lib_sources.txt` and `lib_includes.txt`: a new xCOMMON module the APP uses must be added there too.
 - Unit tests of the xCOMMON modules: `make test_unit_all` (`xCOMMON_MODULES/test/project.yml`). It builds NO TMD models.
 
+## Watchdog
+- Two layers: `WDGM` (xCOMMON, alive supervision) and the watchdog drivers (`WDG_HW_STM32`, `WDG_HW_UJA1167A` ...). There is no `WDG` layer: `APP/Src/WDGM_CFG/WDGM_config.c` is everything the project knows about them: the SEs and their windows, the list of watchdog **devices**
+  (each: its driver table, hardware configuration with its timer, a context and its credit), and `wdgm_hub_timer_start()`, which starts TIM2 (`HAL_TIM2_start_periodic_ms`, the GPT) for the IWDG driver. Each row's checkpoint is in its wrapper in `SCHED_config.c`, and `WDGM_tick()` is the last row.
+- `WDGM_tick()` grants every device credit while the supervised rows run as often as expected; each driver's own timer kicks its hardware while it has credit and spends it. Nothing else may kick a watchdog, and no timer interrupt of its own. A new task that must not stop: a new SE
+  (id in `WDGM_config.h`, window, wrapper). TIM2 is the IWDG's: not for a delay. A second watchdog (an SBC's) is another device, and its timer must be a cyclic row of the schedule, not an interrupt, when it shares a bus (the SPI).
+- `WDGM_init()` is in `main.c` just before the scheduler. A configuration that cannot be supervised, or any watchdog that does not start as configured, is refused and the part resets. The windows are not yet tuned on hardware: they are wide on purpose.
+- `test_WATCHDOG` (software test) runs the ECU past the timeout, and stops SysTick, then TIM2: the watchdog must not reset the first and must reset the other two.
 ## Rules from the owner
 - **Names:** no `app_` / `APP_` prefix on new things. Name by bus, module (`erx_`, `diag_gw_`) or job. Code shared by FBL and APP goes in `Common_Src`.
 - **No early returns:** one exit at the end of every function, guard with if-blocks.

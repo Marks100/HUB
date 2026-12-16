@@ -15,8 +15,6 @@
 #include "NRF24.h"
 #include "NVM_GEN2.h"
 #include "CTRL_AXIS.h"
-#include "WDG_HW_STM32.h"
-#include "WDGM.h"
 #include "ESP01.h"
 #include "WIFI.h"
 #include "TB.h"
@@ -76,8 +74,6 @@ extern const SYSTICK_cfg_st             systick_cfg_s;
 extern const hw_crc_config_st           hw_crc_cfg_s;
 extern const DBG_MGR_cfg_st             dbg_mgr_cfg_s;
 extern const TIME_cfg_st                time_cfg_s;
-extern const WDGM_cfg_st                wdgm_cfg_s;
-void                                    wdgm_sched_kick_tick( void );
 extern const ERX_MGR_init_st            app_erx_mgr_init_s;
 
 /* Not fitted on BLUE_PILL: the display, buzzer and LEDs, the onboard button, the radio, and WiFi and cloud */

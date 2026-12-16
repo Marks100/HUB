@@ -179,6 +179,13 @@ jobs:
 
       - run: gem install docopt terminal-table
 
+      # What ./.github/actions/setup does for the build jobs: the build environment's tools (sVersion) on the PATH
+      - name: Put the build environment on the PATH
+        run: |
+          echo "${{ github.workspace }}/BuildEnv/xBuildEnv/bin" >> "$GITHUB_PATH"
+          echo "PTLD=${{ github.workspace }}" >> "$GITHUB_ENV"
+          chmod +x BuildEnv/xBuildEnv/bin/*
+
       - name: Download the build output
         uses: actions/download-artifact@v4
         continue-on-error: true
@@ -214,10 +221,10 @@ jobs:
             $badge tests "unknown" --value-color 9f9f9f --output .github/badges/tests.svg
           fi
 
-          # One chart per image, from the memory report its build wrote: bm_memory.svg, fbl_memory.svg, app_memory.svg
+          # One chart per image, from the memory report its build wrote: bm_memory.svg, fbl_memory.svg, app_memory.svg (BM and FBL are the same for every board)
           for IMG in BM FBL APP; do
             LOWER=$(echo "$IMG" | tr 'A-Z' 'a-z')
-            CSV="ci_artifacts/build/$IMG/Build/SUPER_PILL/memory_analysis.csv"
+            if [ "$IMG" = APP ]; then CSV="ci_artifacts/build/APP/Build/SUPER_PILL/memory_analysis.csv"; else CSV="ci_artifacts/build/$IMG/Build/memory_analysis.csv"; fi
             if [ -f "$CSV" ]; then
               ruby BuildEnv/xBuildEnv/bin/memory_pie_chart "$CSV" \
                 --svg ".github/badges/${LOWER}_memory.svg" \
