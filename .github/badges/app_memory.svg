@@ -22,17 +22,17 @@
   <text class="name" x="85" y="62">Flash</text>
   <g transform="rotate(-90 85 125)">
     <circle class="track" cx="85" cy="125" r="50" stroke="var(--blue)" stroke-width="16"/>
-    <circle cx="85" cy="125" r="50" stroke="var(--blue)" stroke-width="16" stroke-dasharray="298.26 314.16"/>
+    <circle cx="85" cy="125" r="50" stroke="var(--blue)" stroke-width="16" stroke-dasharray="304.70 314.16"/>
   </g>
-  <text class="hero" x="85" y="131">94.9%</text>
-  <text class="cap" x="85" y="190">86,524 / 91,136 B</text>
-  <text class="cap" x="85" y="205">4,612 B free</text>
+  <text class="hero" x="85" y="131">97.0%</text>
+  <text class="cap" x="85" y="190">88,392 / 91,136 B</text>
+  <text class="cap" x="85" y="205">2,744 B free</text>
   <text class="name" x="255" y="62">RAM</text>
   <g transform="rotate(-90 255 125)">
     <circle class="track" cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16"/>
-    <circle cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16" stroke-dasharray="262.11 314.16"/>
+    <circle cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16" stroke-dasharray="263.46 314.16"/>
   </g>
-  <text class="hero" x="255" y="131">83.4%</text>
-  <text class="cap" x="255" y="190">17,060 / 20,448 B</text>
-  <text class="cap" x="255" y="205">3,388 B free</text>
+  <text class="hero" x="255" y="131">83.9%</text>
+  <text class="cap" x="255" y="190">17,148 / 20,448 B</text>
+  <text class="cap" x="255" y="205">3,300 B free</text>
 </svg>
