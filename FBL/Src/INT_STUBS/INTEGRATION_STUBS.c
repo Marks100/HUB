@@ -487,7 +487,7 @@ STATIC const PDUR_route_st fbl_pdur_routing_table_s[] =
       .txConfirmation = UDS_tx_confirmation },
 };
 
-/* UDS_init_cfg_st.is_functional_route_fp - see there */
+/* UDS_init_cfg_st.is_functional_route_func_p - see there */
 STATIC false_true_et fbl_uds_is_functional_route( UDS_route_id_t route_id )
 {
     return( ( route_id == (UDS_route_id_t)FBL_PDU_UDS_FUNCTIONAL ) ? TRUE : FALSE );
@@ -589,7 +589,7 @@ STATIC void fbl_comms_init( void )
         .initial_session         = UDS_SES_PROGRAMMING,
         .initial_security_level  = 1u,
         .tick_period_ms          = FBL_TIMER_TICK_RATE_MS,
-        .is_functional_route_fp  = fbl_uds_is_functional_route,
+        .is_functional_route_func_p  = fbl_uds_is_functional_route,
         .security_max_attempts   = FBL_SECURITY_MAX_FAILED_ATTEMPTS,
         .security_lockout_ms     = FBL_SECURITY_LOCKOUT_TIME_MS
     };
