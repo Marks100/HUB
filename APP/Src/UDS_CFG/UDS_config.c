@@ -31,7 +31,7 @@
 #include "VER.h"
 #include "printf.h"
 #include "BOOT_HANDOFF.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "HAL_CAN.h"
 
 /***************************************************************************************************
@@ -902,7 +902,7 @@ STATIC void uds_perform_key_off_on_reset( void )
         BOOT_HANDOFF_set_fbl_request( TRUE );
     }
     
-    MCU_JUMP_software_reset();
+    MCU_JUMP_CORTEXM_software_reset();
 }
 
 /****************************** END OF FILE *******************************************************/

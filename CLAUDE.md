@@ -10,7 +10,7 @@ FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same so
 - `xCOMMON_MODULES/`: a git submodule (Marks100/common_modules, tracking develop) holding the shared modules, the test models (`test/support/models/TMD_*`) and the virtual STM32F103
   (`test/support/VHW_STM32F10X`). `BuildEnv/` is a submodule too (Marks100/build_env, tracking develop). A change inside a submodule shows as `m <name>` in this repo: commit it in the
   submodule first, then commit the updated pointer here. Keep the two pins equal to the other projects' (MaxRx, Robak).
-- `Tool_cfg/`: CANFLASH, Lauterbach (Trace32), J-Flash, SVD, Doxygen, signing keys, tyre data. `scripts/`: `trace32`, `launch_vscode.bat`, `create_flash_pack`, `test_report`, `smi_calc`, `loc_counter`, `list_git_changes`.
+- `Tool_cfg/`: CANFLASH, Lauterbach (Trace32), J-Flash, SVD, Doxygen, signing keys, tyre data. `scripts/`: `trace32`, `launch_vscode.bat`, `create_flash_pack`, `smi_calc`, `loc_counter`, `list_git_changes`.
 - `!BuildEnv_Launcher.bat` starts the build environment in `BuildEnv/` and opens `.vscode/HUB.code-workspace` (`scripts/launch_vscode.bat` installs the extensions of `.vscode/extensions.txt`).
 - Tool paths come from the `TTLD` environment variable (`C:\SVN_source\Tools`).
 
@@ -26,6 +26,7 @@ FBL (CAN UDS flash bootloader) -> APP (application). Two boards from the same so
 - Software tests (the whole APP running on the virtual STM32F103, `APP/test/sw_tests`): in `APP`, `make test_sw_all`, or one file with `make test_ERX_HEARTBEAT.test`. The library they link is built from
   `APP/test/build_system/lib_sources.txt` and `lib_includes.txt`: a new xCOMMON module the APP uses must be added there too.
 - Unit tests of the xCOMMON modules: `make test_unit_all` (`xCOMMON_MODULES/test/project.yml`). It builds NO TMD models.
+- **Reports are the same in every project** (xCOMMON_MODULES/test): a unit test run writes the coverage report (`test/CodeCoverage/coverage.html` and a Cobertura XML, gcovr 8.6) and the PASS/FAIL page (`tests_report_banner.html` beside Ceedling's report, BuildEnv `test_report`). The Ceedling settings every unit test project shares are the mixin `xCOMMON_MODULES/test/mixins/host_unit.yml`; the make targets are `xCOMMON_MODULES/test/app_test_rules.mk`. CI runs gcovr 8.6 on ubuntu-24.04, and the tests badge adds up the JUnit files (BuildEnv `test_count`). Keep the xCOMMON_MODULES and BuildEnv pins equal in MaxRx, Hub, Spot Welder and Sleepy Sensor.
 
 ## Watchdog
 - Two layers: `WDGM` (xCOMMON, alive supervision) and the watchdog drivers (`WDG_HW_STM32`, `WDG_HW_UJA1167A` ...). There is no `WDG` layer: `APP/Src/WDGM_CFG/WDGM_config.c` is everything the project knows about them: the SEs and their windows, the list of watchdog **devices**

@@ -194,74 +194,11 @@ build_clean:
 ####################################################################################################
 #                                  Ceedling test target & rules                                    #
 ####################################################################################################
-# YML FILES for test configuration - run from test/
-UNIT_TEST_YML 	 := unit_project.yml
-SW_TEST_YML 	 := sw_test_project.yml
-CEEDLING_COV_DIR := test/CodeCoverage
-
-# Define unwanted file patterns for coverage exclusion (as separate excludes)
-EXCLUDE_TEST     := --exclude '.*test_.*'
-EXCLUDE_TMD      := --exclude '.*TMD_.*'
-EXCLUDE_UNITY    := --exclude '.*unity.*'
-EXCLUDE_TEST_DIR := --exclude '.*/test/.*'
-GCOVR_EXCLUDES   := $(EXCLUDE_TEST) $(EXCLUDE_TMD) $(EXCLUDE_UNITY) $(EXCLUDE_TEST_DIR)
-
-# Where gcovr looks for coverage data: Ceedling's own build, and the instrumented library's objects when there are any
-GCOVR_SEARCH     := test/build
-
-$(CEEDLING_COV_DIR):
-	@mkdir -p $(CEEDLING_COV_DIR)
-
-# Coverage report generation - works for both single tests and all tests
-cov_report: $(CEEDLING_COV_DIR)
-	@echo "--> Generating Code Coverage Report..."
-	@$(GCOVR_EXE) $(GCOVR_EXCLUDES) --root .. --txt-metric branch --merge-mode-functions=merge-use-line-0 --html-details --gcov-ignore-errors=no_working_dir_found -o $(CEEDLING_COV_DIR)/coverage.html $(GCOVR_SEARCH)
-	@$(GCOVR_EXE) $(GCOVR_EXCLUDES) --root .. --txt-metric branch --merge-mode-functions=merge-use-line-0 --cobertura-pretty --gcov-ignore-errors=no_working_dir_found --cobertura $(CEEDLING_COV_DIR)/example_cobertura.xml $(GCOVR_SEARCH)
-	@echo "--> Launching HTML..."
-	@-cd $(CEEDLING_COV_DIR) && $(OPEN_CMD) coverage.html 2>/dev/null || true
-
-# Cleans up any generated files from tests
-test_clean: 
-	@echo "--> Cleaning test artifacts..."
-	@-cd test && ceedling --project=$(UNIT_TEST_YML) clobber > /dev/null 2>&1
-	@-cd test && ceedling --project=$(SW_TEST_YML) clobber > /dev/null 2>&1
-	@$(MAKE) -C test/build_system clean
-	@rm -fr $(CEEDLING_COV_DIR)
-	@echo "--> Test Cleaned!"
-
-# make test_X.test runs one test - the form the VS Code task uses. A unit test also gets its coverage report.
-# A common-module unit test is run by xCOMMON_MODULES' own Makefile; an APP unit test (test/unit_tests, UNIT_TEST_YML,
-# none yet), or else a software test (test/sw_tests, SW_TEST_YML), is run here. Ceedling reports an unknown name.
-# A software test is an end to end test of the whole APP, not a measure of one module: no coverage is shown for it
-%.test: $(CEEDLING_COV_DIR)
-	@if [ -f ../xCOMMON_MODULES/test/unit_tests/$*.c ]; then \
-	  $(MAKE) -C ../xCOMMON_MODULES $@; \
-	elif [ -f test/unit_tests/$*.c ]; then \
-	  ( cd test && ceedling --project=$(UNIT_TEST_YML) gcov:$*.c ) && $(MAKE) cov_report; \
-	else \
-	  rc=0; ( cd test && ceedling --project=$(SW_TEST_YML) test:$*.c ) || rc=$$?; \
-	  $(MAKE) --no-print-directory test_report; exit $$rc; \
-	fi
-
-# All unit tests: the common modules' (xCOMMON_MODULES/test/unit_tests), run by their own Makefile, then APP's own
-# (test/unit_tests). Fails if any does.
-test_unit_all:
-	@echo "Running all unit tests"
-	@$(MAKE) -C ../xCOMMON_MODULES test_all
-	@cd test && ceedling --project=$(UNIT_TEST_YML) gcov:all
-	@$(MAKE) cov_report
-
-# The dark PASS/FAIL page, written beside Ceedling's own tests_report.html from the same run's JUnit file
-# (scripts/test_report). A problem making it never fails the tests: the run's exit code is the tests' own.
-SW_TEST_JUNIT_XML := test/build/artifacts/test/junit_tests_report.xml
-.PHONY: test_report
-test_report:
-	@ruby ../scripts/test_report $(SW_TEST_JUNIT_XML) --title "HUB software tests" || echo "--> test_report failed"
-
-# All software tests (no coverage: see %.test)
-test_sw_all:
-	@echo "Running all software tests"
-	@rc=0; ( cd test && ceedling --project=$(SW_TEST_YML) test:all ) || rc=$$?; $(MAKE) --no-print-directory test_report; exit $$rc
+# The test targets are the same in every project (xCOMMON_MODULES/test/app_test_rules.mk): test_unit_all, test_sw_all, <name>.test,
+# test_clean, cov_report. Unit tests are in test/unit_tests, software tests in test/sw_tests.
+TEST_TITLE       := HUB
+TEST_CLEAN_EXTRA := $(MAKE) -C test/build_system clean
+include ../xCOMMON_MODULES/test/app_test_rules.mk
 
 ####################################################################################################
 #                                  Doxygen targets & rules                                         #

@@ -26,7 +26,7 @@
 ***************************************************************************************************/
 #include "UDS_config.h"
 #include "FBL.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "TIME_MGR.h"
 #include "FBL_NVM_BLOCKS.h"
 #include "NVM_GEN2.h"
@@ -96,8 +96,8 @@ STATIC const UDS_tester_present_cfg_st tester_present_cfg_s =
    (FBL/Src/INT_STUBS/INTEGRATION_STUBS.c) this replaced. */
 STATIC const UDS_ecu_reset_cfg_st ecu_reset_cfg_s =
 {
-    MCU_JUMP_software_reset,
-    MCU_JUMP_software_reset
+    MCU_JUMP_CORTEXM_software_reset,
+    MCU_JUMP_CORTEXM_software_reset
 };
 
 STATIC UDS_subfunction_table_st routine_control_subfuncs_s[] =

@@ -29,7 +29,7 @@
 #include "CTRL_AXIS.h"
 #include "nvic_driver.h"
 #include "scb_driver.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "TB_CBK.h"
 #include "TJA1051.h"
 #include "HAL_CAN.h"
@@ -72,7 +72,7 @@ STATIC void app_init_tyre_data( void )
 
 void app_main( void )
 {
-   MCU_JUMP_set_vector_table( (u32_t)&__isr_vector_start );
+   MCU_JUMP_CORTEXM_set_vector_table( (u32_t)&__isr_vector_start );
 
    CLK_STM32F1_init( &hse8_72mhz_s );
    BOOT_HANDOFF_init();
@@ -91,7 +91,7 @@ void app_main( void )
    if( VPM_CLIENT_is_pending( &app_vpm_client_blk_g ) == TRUE )
    {
       BOOT_HANDOFF_set_fbl_request( TRUE );
-      MCU_JUMP_software_reset();
+      MCU_JUMP_CORTEXM_software_reset();
    }
 
    DBG_MGR_init( &dbg_mgr_cfg_s, SystemCoreClock );

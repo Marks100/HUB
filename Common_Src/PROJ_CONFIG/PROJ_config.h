@@ -55,6 +55,12 @@
 #define VPM_COMMON_PATCH_COUNT          ( 8u )
 #define VPM_COMMON_PATCH_SIZE           ( 32u )
 
+/* The linker sections the xCOMMON modules place their data in: the names are written here and nowhere else in C. The linker scripts place
+   sections of exactly these names.
+     SHARED_RAM_SECTION  the SHARED_RAM region, kept across the jumps
+     APP_HEADER_SECTION  the 256-byte APP_header_st (HEADER.c): in the FBL and APP, at the start of their flash region */
+#define SHARED_RAM_SECTION              ".noinit_shared"
+#define APP_HEADER_SECTION              ".app_header"
 #endif /* PROJ_CONFIG_H multiple inclusion guard */
 
 /****************************** END OF FILE *******************************************************/

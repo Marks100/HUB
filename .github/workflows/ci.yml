@@ -38,7 +38,7 @@ env:
 jobs:
   build:
     name: Build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -98,7 +98,7 @@ jobs:
   # No firmware build and no signing secret: they need only the host compiler.
   unit_tests:
     name: Unit tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -131,7 +131,7 @@ jobs:
   # the common modules. No firmware build and no signing secret: they need only the host compiler.
   sw_tests:
     name: Software tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -158,13 +158,13 @@ jobs:
           if-no-files-found: ignore
           retention-days: 60
 
-  # The badges, committed once, from what the three jobs above made: the version and the build badge, the tests badge from the software tests' JUnit
+  # The badges, committed once, from what the three jobs above made: the version and the build badge, the tests badge from the unit and software tests' JUnit
   # file, and a memory usage pie chart for each of BM, FBL and APP (SUPER_PILL). Not on a pull request: nothing is pushed to one.
   badges:
     name: Badges
     needs: [build, unit_tests, sw_tests]
     if: always() && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -200,6 +200,12 @@ jobs:
           name: sw-test-reports-${{ github.sha }}
           path: ci_artifacts/sw_tests
 
+      - name: Download the unit test reports
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: unit-test-reports-${{ github.sha }}
+          path: ci_artifacts/unit_tests
       - name: Generate and commit badges
         env:
           GITHUB_TOKEN: ${{ github.token }}   # --commit pushes with this, not the read-only submodule token checkout left
@@ -209,18 +215,17 @@ jobs:
           $badge --version-badge --yml "$BUILD_DIR/project.yml" --output .github/badges/version.svg
           $badge --build-badge ci_artifacts/build/APP/Build/SUPER_PILL/APP.elf --output .github/badges/build.svg
 
-          # The tests badge: the software tests' count, green when none failed
-          JUNIT=$(find ci_artifacts/sw_tests -name junit_tests_report.xml | head -1)
-          TESTS=$(grep -o '<testsuites tests="[0-9]*"' "$JUNIT" 2>/dev/null | grep -o '[0-9]*' || true)
-          FAILS=$(grep -o '<testsuites tests="[0-9]*" failures="[0-9]*"' "$JUNIT" 2>/dev/null | grep -o '[0-9]*"$' | tr -d '"' || true)
-          if [ -n "$TESTS" ] && [ "${FAILS:-1}" = "0" ]; then
+          # The tests badge: every test that ran (the common modules' unit tests, the APP's, the software tests), green when none failed
+          JUNITS=$(find ci_artifacts/unit_tests ci_artifacts/sw_tests -name junit_tests_report.xml 2>/dev/null)
+          TESTS=$(ruby BuildEnv/xBuildEnv/bin/test_count $JUNITS)
+          FAILS=$(ruby BuildEnv/xBuildEnv/bin/test_count --failures $JUNITS)
+          if [ "${TESTS:-0}" -gt 0 ] && [ "${FAILS:-1}" = "0" ]; then
             $badge tests "${TESTS} passing" --value-color 44cc11 --output .github/badges/tests.svg
-          elif [ -n "$TESTS" ]; then
+          elif [ "${TESTS:-0}" -gt 0 ]; then
             $badge tests "${FAILS} of ${TESTS} failing" --value-color e05d44 --output .github/badges/tests.svg
           else
             $badge tests "unknown" --value-color 9f9f9f --output .github/badges/tests.svg
           fi
-
           # One chart per image, from the memory report its build wrote: bm_memory.svg, fbl_memory.svg, app_memory.svg (BM and FBL are the same for every board)
           for IMG in BM FBL APP; do
             LOWER=$(echo "$IMG" | tr 'A-Z' 'a-z')
@@ -237,7 +242,7 @@ jobs:
   # The Software Maturity Index of the change (scripts/smi_calc, from the git history): reported, never failing
   smi:
     name: SMI
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -269,7 +274,7 @@ jobs:
   release_package:
     needs: [build, unit_tests, sw_tests]
     if: github.event_name == 'workflow_dispatch' && inputs.manual_release == true
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4

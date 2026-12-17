@@ -13,7 +13,7 @@
 ***************************************************************************************************/
 #include "FBL.h"
 #include "TIME_MGR.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "nvic_driver.h"
 #include "INTEGRATION_STUBS.h"
 
@@ -31,13 +31,13 @@ extern u32_t __isr_vector_start;   /* FBL/linker_script/STM32F103C8_FBL_flash.ld
 void fbl_main( void )
 {
     /* Points VTOR at FBL's own vector table, read from the linker symbol. */
-    MCU_JUMP_set_vector_table( (u32_t)&__isr_vector_start );
+    MCU_JUMP_CORTEXM_set_vector_table( (u32_t)&__isr_vector_start );
 
     TIME_init( &time_cfg_s );
 
     FBL_init( &fbl_config_s );
 
-    /* BM's MCU_JUMP_to_address() set PRIMASK before jumping here, masking every interrupt at the
+    /* BM's MCU_JUMP_CORTEXM_to_address() set PRIMASK before jumping here, masking every interrupt at the
        core regardless of NVIC state - FBL_init() enabled SysTick and CAN RX above, but neither
        fires until this clears it. APP does the same after its own init, for the same reason. */
     NVIC_EnableGlobalIRQ();

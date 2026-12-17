@@ -12,7 +12,7 @@
 #include "CLK_STM32F1.h"
 #include "BOOT_HANDOFF.h"
 #include "DATASET_config.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "CRYPTO.h"
 #include "secure_boot_hmac_secret.h"
 #include "secure_boot_public_key.h"
@@ -78,7 +78,7 @@ STATIC const bm_config_st bm_config_s =
    .signature_verify = CRYPTO_region_verify_hmac_sha256,
 
    /* Platform-specific jump function */
-   .jump_to_address = MCU_JUMP_to_address,
+   .jump_to_address = MCU_JUMP_CORTEXM_to_address,
 
    /* Shared RAM interface */
    .shared_ram_init                   = BOOT_HANDOFF_init,
@@ -132,7 +132,7 @@ extern u32_t __isr_vector_start;   /* Linker symbol - BM/linker_script/STM32F103
 
 void bm_main( void )
 {
-   MCU_JUMP_set_vector_table( (u32_t)&__isr_vector_start );
+   MCU_JUMP_CORTEXM_set_vector_table( (u32_t)&__isr_vector_start );
 
    BM_init( &bm_config_s );
    BM_run();

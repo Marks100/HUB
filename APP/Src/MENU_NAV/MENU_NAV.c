@@ -22,7 +22,7 @@
 #include "VEHICLE_SIM_config.h"
 #include "printf.h"
 #include "BOOT_HANDOFF.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "TYRE_DATA.h"
 
 /***************************************************************************************************
@@ -2300,7 +2300,7 @@ STATIC void menu_nav_draw_bootloader( void )
 *                  same as every other path into FBL, so a corrupt/missing FBL image fails safe
 *                  rather than this screen being able to strand the device. The handoff region is
 *                  already valid by the time APP is running (BM sets it before ever jumping here),
-*                  so no BOOT_HANDOFF_init() call is needed first. MCU_JUMP_software_reset() never
+*                  so no BOOT_HANDOFF_init() call is needed first. MCU_JUMP_CORTEXM_software_reset() never
 *                  returns, so CONFIRM has no case that falls through to anything after it.
 *
 ***************************************************************************************************/
@@ -2311,7 +2311,7 @@ STATIC void menu_nav_handle_bootloader( HMI_SH1106_input_et input )
         case HMI_SH1106_INPUT_SELECT:
         case HMI_SH1106_INPUT_CONFIRM:
             BOOT_HANDOFF_set_fbl_request( TRUE );
-            MCU_JUMP_software_reset();
+            MCU_JUMP_CORTEXM_software_reset();
         break;
 
         case HMI_SH1106_INPUT_BACK:

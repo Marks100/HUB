@@ -20,8 +20,8 @@
 #  the real stm32f10x.h / core_cm3.h / nvic_driver.h, and the SPL files (except misc.c and fsmc) are its host
 #  copies, listed in lib_sources.txt in place of the originals, each holding the virtual hardware of its peripheral.
 #
-#  Not in the list on purpose: main.c, LOW_POWER_STM32F1.c and MCU_JUMP.c (target-only; the virtual
-#  hardware has MCU_JUMP_software_reset), FREERTOS (target code). CRYPTO the ECU does not link; the tester does, in the SecurityAccess
+#  Not in the list on purpose: main.c, LOW_POWER_STM32F1.c and MCU_JUMP_CORTEXM.c (target-only; the virtual
+#  hardware has MCU_JUMP_CORTEXM_software_reset), FREERTOS (target code). CRYPTO the ECU does not link; the tester does, in the SecurityAccess
 #  model (TMD_SEC), so the facade and its SHA-256 are in the list, with sw_stubs/CRYPTO_config.h, and BearSSL is built here for the host
 #  with the same struct layout as everything else (CRYPTO_x86.mk, the -fshort-enums and -fpack-struct flags of HOST_CFLAGS) and linked as libCRYPTO_hub_x86.a. TEST is not
 #  defined, so STATIC stays static - the library is the production code.

@@ -24,7 +24,7 @@
 #include "CLK_STM32F1.h"
 #include "BOOT_HANDOFF.h"
 #include "FLS_STM32F1.h"
-#include "MCU_JUMP.h"
+#include "MCU_JUMP_CORTEXM.h"
 #include "NVM_GEN2.h"
 #include "SYSTICK.h"
 #include "TIME_MGR.h"
@@ -180,7 +180,7 @@ STATIC void fbl_board_init( void )
         (void)VPM_SERVER_apply( fbl_transfer_sector_buffer_s, (u16_t)sizeof( fbl_transfer_sector_buffer_s ) );
 
         BOOT_HANDOFF_set_fbl_request( FALSE );
-        MCU_JUMP_software_reset();
+        MCU_JUMP_CORTEXM_software_reset();
     }
 }
 

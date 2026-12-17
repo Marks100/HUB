@@ -121,7 +121,7 @@ HUB/
 ├── BuildEnv/                 submodule: Marks100/build_env, tracks develop
 ├── xCOMMON_MODULES/          submodule: Marks100/common_modules, tracks develop
 ├── Tool_cfg/                 CANFLASH, Lauterbach, J-Flash, SVD, Doxygen, signing keys, tyre data
-├── scripts/                  trace32, launch_vscode, create_flash_pack, test_report, smi_calc ...
+├── scripts/                  trace32, launch_vscode, create_flash_pack, smi_calc ...
 ├── Docs/                     CAN architecture, Cortex-M3 instruction set notes
 └── .vscode/                  workspace, tasks, launch configs, the pinned extension list
 ```
