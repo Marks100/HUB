@@ -49,41 +49,56 @@
       "svdFile": "${workspaceFolder}/Common_Src/svd/STM32F103.svd"
     },
     {
-      "name": "Ceedling Debug",
+      "name": "Debug open test (unit or software)",
       "type": "cppdbg",
       "request": "launch",
-      "preLaunchTask": "",
-      "program": "${workspaceFolder}/APP/test/build/gcov/out/${fileBasenameNoExtension}/${fileBasenameNoExtension}.exe",
+      "program": "${workspaceFolder}/.vscode/.debug_test/current_test.exe",
       "args": [],
       "stopAtEntry": false,
-      "cwd": "${workspaceFolder}/APP/test",
+      "cwd": "${workspaceFolder}",
       "environment": [],
       "externalConsole": false,
       "MIMode": "gdb",
-      "miDebuggerPath": "C:/SVN_source/Tools/GCC/mingw32/15.2.0/bin/gdb.exe",
+      "miDebuggerPath": "${env:TTLD}/GCC/mingw32/15.2.0/bin/gdb.exe",
       "setupCommands": [
         {
           "description": "Enable pretty-printing for gdb",
           "text": "-enable-pretty-printing",
           "ignoreFailures": true
-        }
-      ]
-    },
-    {
-      "name": "C/C++ Runner: Debug Session",
-      "type": "cppdbg",
-      "request": "launch",
-      "args": [],
-      "stopAtEntry": false,
-      "externalConsole": true,
-      "cwd": "c:/Users/marks/OneDrive/Desktop/Projects/HUB/APP/test/sw_tests",
-      "program": "c:/Users/marks/OneDrive/Desktop/Projects/HUB/APP/test/sw_tests/build/Debug/outDebug",
-      "MIMode": "gdb",
-      "miDebuggerPath": "gdb",
-      "setupCommands": [
+        },
         {
-          "description": "Enable pretty-printing for gdb",
-          "text": "-enable-pretty-printing",
+          "description": "Break on failed Unity assertions",
+          "text": "break UnityFail",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Show full backtrace on abort/segfault",
+          "text": "catch signal SIGABRT SIGSEGV",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Show all frames when a signal is caught",
+          "text": "set backtrace limit 20",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Print array contents in full rather than truncating",
+          "text": "set print elements 100",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Print nested structs fully expanded",
+          "text": "set print pretty on",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Show which struct member caused a comparison failure",
+          "text": "set print union on",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Expand #define macros in expressions (requires -g3)",
+          "text": "set macro-expansion on",
           "ignoreFailures": true
         }
       ]

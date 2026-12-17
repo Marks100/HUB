@@ -25,3 +25,5 @@ Release_package/
 APP/build_time.csv
 APP/doc/doxygen/
 *.su
+# The executable BuildEnv/xBuildEnv/bin/debug_test builds for the Debug open test launch configuration
+/.vscode/.debug_test/
