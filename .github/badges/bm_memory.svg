@@ -22,11 +22,11 @@
   <text class="name" x="85" y="62">Flash</text>
   <g transform="rotate(-90 85 125)">
     <circle class="track" cx="85" cy="125" r="50" stroke="var(--blue)" stroke-width="16"/>
-    <circle cx="85" cy="125" r="50" stroke="var(--blue)" stroke-width="16" stroke-dasharray="212.30 314.16"/>
+    <circle cx="85" cy="125" r="50" stroke="var(--blue)" stroke-width="16" stroke-dasharray="211.69 314.16"/>
   </g>
-  <text class="hero" x="85" y="131">67.6%</text>
-  <text class="cap" x="85" y="190">5,536 / 8,192 B</text>
-  <text class="cap" x="85" y="205">2,656 B free</text>
+  <text class="hero" x="85" y="131">67.4%</text>
+  <text class="cap" x="85" y="190">5,520 / 8,192 B</text>
+  <text class="cap" x="85" y="205">2,672 B free</text>
   <text class="name" x="255" y="62">RAM</text>
   <g transform="rotate(-90 255 125)">
     <circle class="track" cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16"/>
