@@ -31,11 +31,8 @@ HMAC_SECRET_HEADER  := Src/secure_boot_hmac_secret.h
 ####################################################################################################
 # Which crypto backends BM compiles, and with what flags, follows from Src/CRYPTO_config.h - edit that file, not these lists
 # (see xCOMMON_MODULES/Src/CRYPTO/makefile)
-include $(COMMON_MODULES_DIR)/CRYPTO/makefile
-CRYPTO_CONFIG   := Src/CRYPTO_config.h
-CRYPTO_C_SRCS   := $(call crypto_srcs,$(CRYPTO_CONFIG))
-CRYPTO_INCLUDES := $(call crypto_includes,$(CRYPTO_CONFIG))
-CRYPTO_DEFINES  := $(call crypto_defines,$(CRYPTO_CONFIG))
+CRYPTO_CONFIG := Src/CRYPTO_config.h
+include $(COMMON_MODULES_DIR)/CRYPTO/makefile       # sets CRYPTO_C_SRCS, CRYPTO_INCLUDES and CRYPTO_DEFINES
 
 # Curated list: only what the boot decision needs. The boot decision itself is xCOMMON's BM module.
 IMAGE_C_SRCS := \
