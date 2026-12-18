@@ -23,7 +23,7 @@
 #  Not in the list on purpose: main.c, LOW_POWER_STM32F1.c and MCU_JUMP_CORTEXM.c (target-only; the virtual
 #  hardware has MCU_JUMP_CORTEXM_software_reset), FREERTOS (target code). CRYPTO the ECU does not link; the tester does, in the SecurityAccess
 #  model (TMD_SEC), so the facade and its SHA-256 are in the list, with sw_stubs/CRYPTO_config.h, and BearSSL is built here for the host
-#  with the same struct layout as everything else (CRYPTO_x86.mk, the -fshort-enums and -fpack-struct flags of HOST_CFLAGS) and linked as libCRYPTO_hub_x86.a. TEST is not
+#  with the same struct layout as everything else (makefile_x86.mk, the -fshort-enums and -fpack-struct flags of HOST_CFLAGS) and linked as libCRYPTO_hub_x86.a. TEST is not
 #  defined, so STATIC stays static - the library is the production code.
 #
 #  Compiled with the firmware's struct layout (-fpack-struct=1 -fshort-enums), so the records, frames and
@@ -86,7 +86,7 @@ $(LIB): $(OBJS)
 # The third-party crypto the stub CRYPTO_config.h selects (BearSSL), for the host, in the firmware's struct layout, a copy of its own beside the one the xCOMMON unit tests link:
 # their makefile, incremental
 crypto_third_party:
-	@$(MAKE) -s -C $(CRYPTO_THIRD_PARTY_DIR) -f CRYPTO_x86.mk CC=$(MINGW_CC) CRYPTO_CONFIG=$(abspath $(ROOT)/$(STUBS_DIR)/CRYPTO_config.h) BUILD=$(abspath $(BUILD))/crypto_third_party LIB=$(CRYPTO_THIRD_PARTY_LIB) EXTRA_CFLAGS="$(filter -fshort-enums -fpack-struct=1,$(HOST_CFLAGS))"
+	@$(MAKE) -s -C $(CRYPTO_THIRD_PARTY_DIR) -f makefile_x86.mk CC=$(MINGW_CC) CRYPTO_CONFIG=$(abspath $(ROOT)/$(STUBS_DIR)/CRYPTO_config.h) BUILD=$(abspath $(BUILD))/crypto_third_party LIB=$(CRYPTO_THIRD_PARTY_LIB) EXTRA_CFLAGS="$(filter -fshort-enums -fpack-struct=1,$(HOST_CFLAGS))"
 
 # An object's path under obj/ is its source's path under the project root, so equal file names
 # in different modules cannot collide
