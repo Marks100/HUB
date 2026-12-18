@@ -83,10 +83,10 @@ $(LIB): $(OBJS)
 	@$(MINGW_AR) rcs $@ $^
 	@echo "--> built $@ ($(words $(OBJS)) objects)"
 
-# BearSSL, micro-ecc and ED25519 for the host, in the firmware's struct layout, a copy of its own beside the one the xCOMMON unit tests link:
+# The third-party crypto the stub CRYPTO_config.h selects (BearSSL), for the host, in the firmware's struct layout, a copy of its own beside the one the xCOMMON unit tests link:
 # their makefile, incremental
 crypto_third_party:
-	@$(MAKE) -s -C $(CRYPTO_THIRD_PARTY_DIR) -f CRYPTO_x86.mk CC=$(MINGW_CC) BUILD=$(abspath $(BUILD))/crypto_third_party LIB=$(CRYPTO_THIRD_PARTY_LIB) EXTRA_CFLAGS="$(filter -fshort-enums -fpack-struct=1,$(HOST_CFLAGS))"
+	@$(MAKE) -s -C $(CRYPTO_THIRD_PARTY_DIR) -f CRYPTO_x86.mk CC=$(MINGW_CC) CRYPTO_CONFIG=$(abspath $(ROOT)/$(STUBS_DIR)/CRYPTO_config.h) BUILD=$(abspath $(BUILD))/crypto_third_party LIB=$(CRYPTO_THIRD_PARTY_LIB) EXTRA_CFLAGS="$(filter -fshort-enums -fpack-struct=1,$(HOST_CFLAGS))"
 
 # An object's path under obj/ is its source's path under the project root, so equal file names
 # in different modules cannot collide
