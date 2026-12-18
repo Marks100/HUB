@@ -11,4 +11,4 @@ APP_FW_SRCS      := $(APP_C_SRCS) $(COMMON_C_SRCS)
 APP_MCAL_SRCS    := $(shell find $(MCAL_DIR) -type f -name '*.c' ! -name 'startup_stm32f10x_ld.c' ! -name 'startup_stm32f10x_hd.c')
 
 # Include paths: every folder of the APP and of the common sources. The MCAL's are added by image.mk
-APP_INCLUDES     := $(addprefix -I ,$(shell find $(APP_SRC_DIRS) $(COMMON_SRC_DIRS) -type d ! -path '*/MCAL/*' ! -path '*/FREERTOS/*'))
+APP_INCLUDES     := $(addprefix -I ,$(shell find $(APP_SRC_DIRS) $(COMMON_SRC_DIRS) -type d ! -path '*/MCAL/*' ! -path '*/FREERTOS/*' ! -path '*/CRYPTO/*'))
