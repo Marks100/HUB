@@ -30,9 +30,9 @@
   <text class="name" x="255" y="62">RAM</text>
   <g transform="rotate(-90 255 125)">
     <circle class="track" cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16"/>
-    <circle cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16" stroke-dasharray="263.89 314.16"/>
+    <circle cx="255" cy="125" r="50" stroke="var(--violet)" stroke-width="16" stroke-dasharray="263.77 314.16"/>
   </g>
   <text class="hero" x="255" y="131">84.0%</text>
-  <text class="cap" x="255" y="190">17,176 / 20,448 B</text>
-  <text class="cap" x="255" y="205">3,272 B free</text>
+  <text class="cap" x="255" y="190">17,168 / 20,448 B</text>
+  <text class="cap" x="255" y="205">3,280 B free</text>
 </svg>
