@@ -23,7 +23,7 @@ Unit tests run Ceedling with `gcov:`, so coverage is collected. A software test 
 
 There are two kinds of test, and two test folders. Nothing else.
 
-- Unit tests: `test/unit_tests/` (APP) and `xCOMMON_MODULES/test/unit_tests/` (shared modules), config `unit_project.yml` (xCOMMON: `project.yml`)
+- Unit tests: `test/unit_tests/` (APP) and `xCOMMON_MODULES/test/unit_tests/` (shared modules), config `unit_test_project.yml` (xCOMMON: `project.yml`)
 - Software tests: `APP/test/sw_tests/`, config `sw_test_project.yml`. The whole APP runs on the virtual hardware, driven through the tester, the buses and the `TMD_*` models
 - Filename prefix `test_`; helpers shared between tests are `helper_*`
 - The Makefile finds the kind of a test from its folder, never specify the yml by hand
@@ -167,7 +167,7 @@ Key unit test rules extracted from the codebase:
 
 ## Linker Errors — CRITICAL
 
-Ceedling compiles each test file as a self-contained executable. **Never modify `unit_project.yml` or `sw_test_project.yml` to fix linker errors.**
+Ceedling compiles each test file as a self-contained executable. **Never modify `unit_test_project.yml` or `sw_test_project.yml` to fix linker errors.**
 
 For `undefined reference to 'SYMBOL'`:
 

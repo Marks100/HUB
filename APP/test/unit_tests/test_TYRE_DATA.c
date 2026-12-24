@@ -2,7 +2,7 @@
 *               Author: mstewart
 *   \brief      TYRE_DATA module - Unit Test Suite
 *
-*   \details    The first APP unit test: TYRE_DATA.c is compiled by Ceedling itself (unit_project.yml), so it is
+*   \details    The first APP unit test: TYRE_DATA.c is compiled by Ceedling itself (unit_test_project.yml), so it is
 *               instrumented for coverage. The test builds a DATASET0 payload in RAM - 2 makes, 3 models and
 *               4 year ranges, in the layout TYRE_DATA.h describes - and hands it to TYRE_DATA_init() with its
 *               length. Each validation check in TYRE_DATA_init() is then driven by

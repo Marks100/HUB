@@ -1,0 +1,115 @@
+---
+# APP unit tests: one APP module compiled by Ceedling itself (so it is instrumented for coverage) with its
+# dependencies stubbed by hand in the test. Tests are in unit_tests/, the common modules' in xCOMMON_MODULES/test.
+# Run from this folder:  ceedling --project=unit_test_project.yml gcov:test_<name>.c   (or  make test_<name>.test  in APP)
+# The compiler, flags, plugins, reports and coverage settings are at the end: the same in every unit test project.
+:project:
+  :which_ceedling: gem
+  :ceedling_version: 1.2.3
+  :use_mocks: FALSE                 # hand-written stubs, see xCOMMON_MODULES/test/TEST_STYLE_GUIDE.md
+  :use_test_preprocessor: :none
+  :use_deep_preprocessor: :none
+  :build_root: build/unit             # the software tests (sw_test_project.yml) build into build/, so neither clobbers the other
+  :test_file_prefix: test_
+  :default_tasks:
+    - test:all
+
+  # Host build: the 32-bit MinGW of the PATH on Windows (BuildEnv setup_paths.bat); on CI the system gcc with
+  # gcc-multilib is used. Coverage is gcov read by gcovr (the version CI installs: the setup action).
+  # These and the settings from :test_build: to the end of the file are the same in every unit test project
+  # (xCOMMON_MODULES/test/project.yml and each APP's unit_test_project.yml): keep them equal.
+  :use_backtrace: :simple
+  :use_decorators: :auto
+  :test_threads: :auto
+  :compile_threads: :auto
+  :release_build: FALSE
+
+# A test gets the .c of each header it includes from :source:, so a module's .c is built (and instrumented) when
+# its test includes the header
+:paths:
+  :test:
+    - +:unit_tests/**
+  :source:
+    - ../Src/**
+    - ../../Common_Src/**
+    - ../../xCOMMON_MODULES/Src/**
+    - ../../xCOMMON_MODULES/cfg
+  :include:
+    - ../Src/**
+    - ../../Common_Src/**
+    - ../../xCOMMON_MODULES/Src/**
+    - ../../xCOMMON_MODULES/cfg
+    - ../../xCOMMON_MODULES/test/support/VHW_STM32F10X
+
+# TEST makes STATIC expand to nothing, so a test can reach a module's private state with extern
+:defines:
+  :test:
+    :*:
+      - TEST
+
+  :release: []
+  :use_test_definition: FALSE
+:plugins:
+  :enabled:
+    - gcov
+    - report_tests_pretty_stdout
+    - report_tests_log_factory
+:test_build:
+  :use_assembly: FALSE
+
+# build/artifacts/gcov/ : tests_report.html, junit_tests_report.xml (scripts: BuildEnv test_report and test_count) and a json file
+:report_tests_log_factory:
+  :reports:
+    - html
+    - junit
+    - json
+
+:extension:
+  :executable: .out
+
+# -m32: a 32-bit host build everywhere (the 32-bit MinGW on Windows, gcc-multilib on CI), as the software tests.
+# -std=gnu11: the dialect of the whole project: the firmware, the software tests and these tests
+:flags:
+  :test:
+    :compile:
+      - -std=gnu11
+      - -m32
+      - -O0
+      - -g
+      - -Wno-incompatible-pointer-types
+    :link:
+      - -m32
+  :gcov:
+    :compile:
+      - -std=gnu11
+      - -m32
+      - -g
+      - -fprofile-arcs
+      - -ftest-coverage
+      - -Wno-incompatible-pointer-types
+
+:unity:
+  :defines:
+    - UNITY_EXCLUDE_FLOAT
+
+:gcov:
+  :summaries: TRUE
+  :report_task: TRUE    # the report is make's cov_report: Ceedling's own would be a second one
+  :utilities:
+    - gcovr
+  :reports:
+    - HtmlBasic
+  :gcovr:
+    :html_title: Test Coverage Report
+    :html_medium_threshold: 75
+    :html_high_threshold: 90
+
+:tools:
+  :test_compiler:
+    :executable: gcc
+    :name: GCC
+    :optional: FALSE
+  :test_linker:
+    :executable: gcc
+    :name: GCC
+    :optional: FALSE...
