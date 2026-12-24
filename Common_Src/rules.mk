@@ -69,6 +69,7 @@ COMMON_CFLAGS := \
 	-DTARGET_STM32F103C8T6 \
 	-DTARGET_STM32F1 \
 	-DSTM32F10X_MD \
+	-DGPIO_HW_NO_EXTI_HANDLERS \
 
 # Firmware only: the Cortex-M3 target, its packed layout and its debug format
 CFLAGS :=  \

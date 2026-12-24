@@ -19,10 +19,6 @@
   :compile_threads: 8
   :release_build: FALSE
 
-:mixins:
-  :enabled: []
-  :load_paths: []
-
 :test_build:
   :use_assembly: FALSE
 
@@ -101,6 +97,7 @@
     - TARGET_STM32F103C8T6
     - TARGET_STM32F1
     - STM32F10X_MD
+    - GPIO_HW_NO_EXTI_HANDLERS
     - FAULT_MGR_MAX_FAULTS=8
   :release: []
   :use_test_definition: FALSE

@@ -112,7 +112,7 @@ STATIC pass_fail_et app_erx_mgr_tx( u32_t id, u8_t* data_p, u16_t len )
 }
 
 /* AUTOCFG runs without its master (autocfg_enabled DISABLE): it only powers the ports this says are on, and the HUB has an ERX on each of its two */
-STATIC const off_on_et app_erx_port_power_s[AUTOCFG_V2_MAX_PORTS] = { ON, ON };
+STATIC const off_on_et app_erx_port_power_s[AUTOCFG_MAX_PORTS] = { ON, ON };
 
 /* The ERX folder's configuration, all of it in one: ERX_MGR's hardware hooks, where each ERX is to live, and the init of RF_AGG and AUTOCFG, which
    ERX_MGR_init() passes on. */
