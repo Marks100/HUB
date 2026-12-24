@@ -117,9 +117,6 @@
       - -Wno-incompatible-pointer-types
     :link:
       - -m32
-      # Where libHUB_APP_x86.a is (build_system/Makefile). A flag, not :paths: :libraries:, because Ceedling insists
-      # a :paths: folder exists when it loads this file, and build/ is gone after a clobber or on a fresh clone
-      - -Lbuild/artifacts
       # A test may define a function the library or the virtual hardware also defines: the first definition in link
       # order, the test's, wins. weak does not work for this on MinGW. The cost is that a real duplicate is no longer an error.
       - -Wl,--allow-multiple-definition
@@ -146,15 +143,18 @@
   :summaries: TRUE
 
 # The library is always built with coverage instrumentation (and at -O0), so the modules in it are measured too
+# Entries are given to the linker as written. A link depends on the contents of the files named here, so a change to the firmware relinks
+# and reruns the tests with no clean. Name a library by its path: a -L flag and a bare name only track the name, and :paths: :libraries:
+# fails on a fresh clone, as Ceedling insists the folder exists when it loads this file
 :libraries:
   :placement: :end
-  :flag: "-l${1}"
+  :flag: "${1}"
   :path_flag: "-L ${1}"
   :system:
-    - m
+    - -lm
   :test:
-    - HUB_APP_x86
-    - CRYPTO_hub_x86    # BearSSL for the security model, built by build_system/Makefile with the same struct layout (in build/artifacts)
+    - build/artifacts/libHUB_APP_x86.a
+    - build/artifacts/libCRYPTO_hub_x86.a    # BearSSL for the security model, built by build_system/Makefile with the same struct layout (in build/artifacts)
   :release: []
 
 # The host toolchain is whatever gcc, make and ar are first on the PATH: the 32-bit MinGW on Windows (the :environment: block below

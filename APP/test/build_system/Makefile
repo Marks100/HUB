@@ -90,7 +90,7 @@ crypto_third_party:
 
 # An object's path under obj/ is its source's path under the project root, so equal file names
 # in different modules cannot collide
-$(BUILD)/obj/%.o: $(ROOT)/%.c Makefile lib_sources.txt lib_includes.txt fw_ram_sections.sh
+$(BUILD)/obj/%.o: $(ROOT)/%.c Makefile $(ROOT)/Common_Src/rules.mk lib_sources.txt lib_includes.txt fw_ram_sections.sh
 	@mkdir -p $(dir $@)
 	@$(MINGW_CC) $(CFLAGS) -c $< -o $@
 	@$(if $(filter $(HARDWARE_DIR)/% $(STUBS_DIR)/% $(CRYPTO_DIR)/%,$*),,OBJCOPY=$(MINGW_OBJCOPY) OBJDUMP=$(MINGW_OBJDUMP) sh fw_ram_sections.sh $@)
