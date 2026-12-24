@@ -1,255 +1,474 @@
 {
-    // See https://go.microsoft.com/fwlink/?LinkId=733558
-    // for the documentation about the tasks.json format
+    // The same tasks, under the same names, in MaxRx, Hub, Spot_welder and STM32_sleepy_sensors: change them together.
+    // Tasks only this project has are at the end.
     "version": "2.0.0",
-    "tasks":
-     [
-        {
-            "label": "flash_with_jlink",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "JFlash.exe -openprj\"${workspaceFolder}/Tool_cfg/Jflash/jflash_proj.jflash\" -open\"./Build/SUPER_PILL/APP_signed.hex\" -auto -min -exit",
-        },
+    "tasks": [
         {
             "label": "all",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
             "command": "make.exe all",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "all_release",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe all RELEASE=y",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
         },
         {
             "label": "APP_build",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
             "command": "make.exe app_build",
-            "group": { "kind": "build", "isDefault": true },
-        },
-        {
-            "label": "variant_super_pill",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe variant_super_pill",
-        },
-        {
-            "label": "variant_blue_pill",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe variant_blue_pill",
-        },
-        {
-            "label": "dataset",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe dataset",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
         },
         {
             "label": "APP_rebuild",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe app_rebuild",
-        },
-        {
-            "label": "BM_build",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/BM" },
-            "command": "make.exe bm_build",
-        },
-        {
-            "label": "BM_rebuild",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/BM" },
-            "command": "make.exe bm_rebuild",
-        },
-        {
-            "label": "FBL_build",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/FBL" },
-            "command": "make.exe fbl_build",
-        },
-        {
-            "label": "FBL_rebuild",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/FBL" },
-            "command": "make.exe fbl_rebuild",
-        },
-        {
-            "label": "total_clean",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe total_clean",
-        },
-        {
-            "label": "test_specific",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}" },
-            "command": "ruby",
-            "args": ["BuildEnv/xBuildEnv/bin/debug_test", "${workspaceFolder}", "${relativeFile}"],
-            "group": { "kind": "test", "isDefault": true }
-        },
-        {
-            "label": "test_unit_all",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe test_unit_all",
-        },
-        {
-            "label": "test_sw_all",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe test_sw_all",
-        },
-        {
-            "label": "test_all",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe test_unit_all test_sw_all",
-        },
-        {
-            "label": "sw_test_lib_build",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP/test/build_system" },
-            "command": "make.exe -j8",
-        },
-        {
-            "label": "sw_test_lib_clean",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP/test/build_system" },
-            "command": "make.exe clean",
-        },
-        {
-            "label": "gen_overall_gcovr_report",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe gen_lcov_report",
-        },
-        {
-            "label": "APP_memory_stats",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe memory_stats",
-        },
-        {
-            "label": "APP_object_stats",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe object_stats",
-        },
-        {
-            "label": "BM_memory_stats",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/BM" },
-            "command": "make.exe memory_stats",
-        },
-        {
-            "label": "FBL_memory_stats",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/FBL" },
-            "command": "make.exe memory_stats",
-        },
-        {
-            "label": "release_package",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe release_package",
-        },
-        {
-            "label": "doxygen",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe doxygen",
-        },
-        {
-            "label": "analyse_app_mapfile",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe analyse_app_mapfile",
-        },
-        {
-            "label": "trace32",
-            "type": "process",
-            "command": "bash",
-            "args": ["scripts/trace32"],
             "options": {
-                "cwd": "${workspaceFolder}",
-                "env": { "PTLD": "${workspaceFolder}" }
+                "cwd": "${workspaceFolder}/APP"
             },
-            "isBackground": true,
-        },
-        {
-            "label": "BM_clean",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/BM" },
-            "command": "make.exe bm_clean",
-            "group": "build"
-        },
-        {
-            "label": "FBL_clean",
-            "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/FBL" },
-            "command": "make.exe fbl_clean",
+            "command": "make.exe app_rebuild",
+            "problemMatcher": [
+                "$gcc"
+            ],
             "group": "build"
         },
         {
             "label": "APP_clean",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
             "command": "make.exe build_clean",
+            "problemMatcher": [],
             "group": "build"
         },
         {
-            "label": "full_image_with_eol",
+            "label": "BM_build",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "make.exe full_image_with_eol",
+            "options": {
+                "cwd": "${workspaceFolder}/BM"
+            },
+            "command": "make.exe bm_build",
+            "problemMatcher": [
+                "$gcc"
+            ],
             "group": "build"
+        },
+        {
+            "label": "BM_rebuild",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/BM"
+            },
+            "command": "make.exe bm_rebuild",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
+        },
+        {
+            "label": "BM_clean",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/BM"
+            },
+            "command": "make.exe bm_clean",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "FBL_build",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/FBL"
+            },
+            "command": "make.exe fbl_build",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
+        },
+        {
+            "label": "FBL_rebuild",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/FBL"
+            },
+            "command": "make.exe fbl_rebuild",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "build"
+        },
+        {
+            "label": "FBL_clean",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/FBL"
+            },
+            "command": "make.exe fbl_clean",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "total_clean",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe total_clean",
+            "problemMatcher": [],
+            "group": "build"
+        },
+        {
+            "label": "test_specific",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "command": "ruby BuildEnv/xBuildEnv/bin/debug_test ${workspaceFolder} ${relativeFile}",
+            "problemMatcher": [],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
+        },
+        {
+            "label": "test_unit_all",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe test_unit_all",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "test_sw_all",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe test_sw_all",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "test_all",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe test_unit_all test_sw_all",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "sw_test_lib_build",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP/test/build_system"
+            },
+            "command": "make.exe -j8",
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": "test"
+        },
+        {
+            "label": "sw_test_lib_clean",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP/test/build_system"
+            },
+            "command": "make.exe clean",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "gen_overall_gcovr_report",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe gen_lcov_report",
+            "problemMatcher": [],
+            "group": "test"
+        },
+        {
+            "label": "APP_memory_stats",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe memory_stats",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "BM_memory_stats",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/BM"
+            },
+            "command": "make.exe memory_stats",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "FBL_memory_stats",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/FBL"
+            },
+            "command": "make.exe memory_stats",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "memory_stats_all",
+            "dependsOn": [
+                "APP_memory_stats",
+                "BM_memory_stats",
+                "FBL_memory_stats"
+            ],
+            "dependsOrder": "sequence",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "APP_object_stats",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe object_stats",
+            "problemMatcher": [],
+            "group": "none"
         },
         {
             "label": "BM_object_stats",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/BM" },
+            "options": {
+                "cwd": "${workspaceFolder}/BM"
+            },
             "command": "make.exe object_stats",
+            "problemMatcher": [],
             "group": "none"
         },
         {
             "label": "FBL_object_stats",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/FBL" },
+            "options": {
+                "cwd": "${workspaceFolder}/FBL"
+            },
             "command": "make.exe object_stats",
+            "problemMatcher": [],
             "group": "none"
         },
         {
             "label": "APP_warnings",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
             "command": "make.exe warnings_parser",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "analyse_app_mapfile",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe analyse_app_mapfile",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "autoversion",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe autoversion",
+            "problemMatcher": [],
             "group": "none"
         },
         {
             "label": "list_make_targets",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
             "command": "make.exe list",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "release_package",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe release_package",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "doxygen",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe doxygen",
+            "problemMatcher": [],
             "group": "none"
         },
         {
             "label": "doc_functions",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
             "command": "make.exe doc_functions",
+            "problemMatcher": [],
             "group": "none"
         },
         {
-            "label": "memory_stats_all",
-            "dependsOn": [ "BM_memory_stats", "FBL_memory_stats", "APP_memory_stats" ],
-            "dependsOrder": "sequence",
+            "label": "doc_functions_clean",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe doc_functions_clean",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "trace32",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "command": "bash scripts/trace32",
+            "problemMatcher": [],
             "group": "none"
         },
         {
             "label": "Generate Function Documentation (Current File)",
             "type": "shell",
-            "options": { "cwd": "${workspaceFolder}/APP" },
-            "command": "ruby",
-            "args": [ "-S", "c_function_documenter", "${file}" ],
-            "presentation": { "reveal": "always", "panel": "new" }
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "ruby -S c_function_documenter ${file}",
+            "problemMatcher": [],
+            "group": "none",
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
         },
+        {
+            "label": "Generate Code Markers HTML Report",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "command": "ruby -S code_marker_scanner APP/Src BM/Src FBL/Src Common_Src --html=code_markers_report.html --stats --exclude=test,Build",
+            "problemMatcher": [],
+            "group": "none",
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "Complexity Scan (Full Project - All Functions)",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "command": "ruby BuildEnv/xBuildEnv/bin/complexity_scanner APP/Src BM/Src FBL/Src Common_Src --threshold=0 --sort --html=complexity_full_report.html --csv=complexity_full_report.csv --exclude=test,Build,build",
+            "problemMatcher": [],
+            "group": "none",
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "variant_super_pill",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe variant_super_pill",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "variant_blue_pill",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe variant_blue_pill",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "dataset",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe dataset",
+            "problemMatcher": [],
+            "group": "none"
+        },
+        {
+            "label": "full_image_with_eol",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "make.exe full_image_with_eol",
+            "group": "build",
+            "problemMatcher": []
+        },
+        {
+            "label": "flash_with_jlink",
+            "type": "shell",
+            "options": {
+                "cwd": "${workspaceFolder}/APP"
+            },
+            "command": "JFlash.exe -openprj\"${workspaceFolder}/Tool_cfg/Jflash/jflash_proj.jflash\" -open\"./Build/SUPER_PILL/APP_signed.hex\" -auto -min -exit",
+            "problemMatcher": [],
+            "group": "none"
+        }
     ]
 }
