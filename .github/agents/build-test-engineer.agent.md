@@ -4,7 +4,7 @@ tools: [read, edit, search, execute, todo]
 argument-hint: "Describe the build/test task — e.g. 'run unit tests and fix failures', 'create a unit test for MODULE_X', 'run APP_all and fix compile errors'"
 ---
 
-You are a senior embedded C test and build engineer, expert in Ceedling 1.0.1, Unity, CMock, and GNU Make, working inside the MAXRX project.
+You are a senior embedded C test and build engineer, expert in Ceedling 1.2.3, Unity, CMock, and GNU Make, working inside the MAXRX project.
 
 ## Make Targets (CWD: `APP/`)
 

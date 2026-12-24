@@ -5,7 +5,7 @@
 # The library is built by the :pre_build hook below, from build_system/lib_*.txt - see build_system/Makefile.
 :project:
   :which_ceedling: gem
-  :ceedling_version: 1.0.1
+  :ceedling_version: 1.2.3
   :use_mocks: FALSE                 # real modules only - nothing is mocked
   :use_test_preprocessor: :none
   :use_deep_preprocessor: :none
@@ -15,8 +15,8 @@
   :test_file_prefix: test_
   :default_tasks:
     - test:all
-  :test_threads: 8
-  :compile_threads: 8
+  :test_threads: :auto
+  :compile_threads: :auto
   :release_build: FALSE
 
 :test_build:
@@ -172,11 +172,6 @@
       - MINGW_OBJCOPY=objcopy
       - MINGW_OBJDUMP=objdump
     :logging: TRUE
-
-:environment:
-  - :path:
-    - "#{ENV['TTLD']}/GCC/mingw32/15.2.0/bin"
-    - "#{ENV['PATH']}"
 
 :tools:
   :test_compiler:

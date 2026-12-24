@@ -39,7 +39,7 @@ runs:
 
     - name: Install Ruby gems
       shell: bash
-      run: gem install docopt terminal-table && gem install ceedling -v 1.0.1
+      run: gem install docopt terminal-table && gem install ceedling -v 1.2.3
 
     - name: Configure build environment
       shell: bash
