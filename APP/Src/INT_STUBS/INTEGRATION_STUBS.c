@@ -217,7 +217,7 @@ WS2811_instance_st ws2811_instance_s =
 ***************************************************************************************************/
 const BTN_MGR_func_table_st btm_mgr_func_table_s[3] =
 {
-    { "ONBOARD", TRUE, HAL_BRD_read_onboard_btn, WIFI_restart, NULL_P },
+    { "ONBOARD", TRUE, HAL_BRD_read_onboard_btn, WIFI_restart, NULL_P, 0u, NULL_P },
 };
 
 /* Separate instance from the HMI panel's, so the two button sets can't form combinations with each
