@@ -83,7 +83,6 @@ extern const BUZZER_func_table_st       buzzer_func_table_s;
 extern       BUZZER_instance_st         buzzer_instance_s;
 extern       WS2811_instance_st         ws2811_instance_s;
 extern const BTN_MGR_func_table_st      btm_mgr_func_table_s[3];
-extern       BTN_MGR_control_st         btm_mgr_control_s[3];
 extern       BTN_MGR_instance_st        btm_mgr_instance_s;
 extern       NRF24_instance_st          nrf24_instance_s;
 extern const RF_MGR_cfg_st              rf_mgr_cfg_s;

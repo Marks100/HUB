@@ -222,7 +222,6 @@ const BTN_MGR_func_table_st btm_mgr_func_table_s[3] =
 
 /* Separate instance from the HMI panel's, so the two button sets can't form combinations with each
    other. Storage is here because BTN_MGR allocates none. */
-BTN_MGR_control_st  btm_mgr_control_s[BTM_MGR_FUNC_TABLE_SIZE( btm_mgr_func_table_s )];
 BTN_MGR_instance_st btm_mgr_instance_s;
 
 /***************************************************************************************************

@@ -121,8 +121,8 @@ void app_main( void )
    BUZZER_init( &buzzer_instance_s, &buzzer_func_table_s );
    WS2811_init( &ws2811_instance_s );
    /* Onboard button, NRF24 radio and ESP01 WiFi - not fitted on BLUE_PILL */
-   BTN_MGR_init( &btm_mgr_instance_s, btm_mgr_control_s,
-               btm_mgr_func_table_s, BTM_MGR_FUNC_TABLE_SIZE( btm_mgr_func_table_s ),
+   BTN_MGR_init( &btm_mgr_instance_s,
+               btm_mgr_func_table_s, BTN_MGR_FUNC_TABLE_SIZE( btm_mgr_func_table_s ),
                NULL_P, 0u, BTN_MGR_TICK_TIME_MS );
    NRF24_init( &nrf24_instance_s );
    RF_MGR_init( &rf_mgr_cfg_s, RF_MGR_SETUP_RX );
