@@ -14,7 +14,7 @@
 #define CRYPTO_CFG_SHA256                ( CRYPTO_BACKEND_SHA256_CUSTOM )
 #define CRYPTO_CFG_ECDSA_P256_VERIFY     ( CRYPTO_BACKEND_MICRO_ECC )
 
-/* Anything not listed is compiled out (its functions return CRYPTO_ERR_NOT_SUPPORTED, no library is
+/* Anything not listed is compiled out (its functions return CRYPTO_RESULT_ERR_NOT_SUPPORTED, no library is
    linked): Ed25519 verify, ~16.6 KB alone, and everything that needs BearSSL */
 
 #endif /* CRYPTO_CONFIG_H multiple inclusion guard */

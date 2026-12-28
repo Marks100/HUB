@@ -2,7 +2,7 @@
 *               Author: mstewart
 *   \brief      FBL (Field Bootloader) entry point for STM32F103C8
 *
-*   Board wiring - including UDS bring-up (fbl_config_st's uds_init) - lives in
+*   Board wiring - including UDS bring-up (FBL_config_st's uds_init) - lives in
 *   INT_STUBS/INTEGRATION_STUBS.c, same split as APP/Src/MAIN/main.c vs APP/Src/INT_STUBS/. This
 *   file only sequences the boot: point VTOR at FBL's own vector table, bring up timekeeping, hand
 *   off to FBL_init()/FBL_run().
@@ -33,7 +33,7 @@ void fbl_main( void )
     /* Points VTOR at FBL's own vector table, read from the linker symbol. */
     MCU_JUMP_CORTEXM_set_vector_table( (u32_t)&__isr_vector_start );
 
-    TIME_init( &time_cfg_s );
+    TIME_MGR_init( &time_cfg_s );
 
     FBL_init( &fbl_config_s );
 

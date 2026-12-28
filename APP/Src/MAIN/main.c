@@ -74,7 +74,7 @@ void app_main( void )
 {
    MCU_JUMP_CORTEXM_set_vector_table( (u32_t)&__isr_vector_start );
 
-   CLK_STM32F1_init( &hse8_72mhz_s );
+   CLK_STM32F1_init( &CLK_STM32F1_hse8_72mhz );
    BOOT_HANDOFF_init();
 
    NVM_GEN2_init( &nvm_gen2_hw_interface_s );
@@ -113,7 +113,7 @@ void app_main( void )
    RNG_init( UID_get_unique_id_32() );
 
    VER_init();
-   TIME_init( &time_cfg_s );
+   TIME_MGR_init( &time_cfg_s );
 #if ( HW_VARIANT == SUPER_PILL )
    app_init_tyre_data();   /* after BOOT_HANDOFF_init(), before the menu that lists the table */
    HMI_SH1106_init( &hmi_sh1106_cfg_s );
@@ -125,7 +125,8 @@ void app_main( void )
                btm_mgr_func_table_s, BTN_MGR_FUNC_TABLE_SIZE( btm_mgr_func_table_s ),
                NULL_P, 0u, BTN_MGR_TICK_TIME_MS );
    NRF24_init( &nrf24_instance_s );
-   RF_MGR_init( &rf_mgr_cfg_s, RF_MGR_SETUP_RX );
+   RF_MGR_init( &rf_mgr_cfg_s );
+   RF_MGR_power_on();
    SENSOR_NET_init();
    AP_MSG_init();
    ESP01_init( &esp01_cfg_s );

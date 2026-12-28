@@ -71,9 +71,9 @@
 
 /* Clock, timing, debug and watchdog */
 extern const SYSTICK_cfg_st             systick_cfg_s;
-extern const hw_crc_config_st           hw_crc_cfg_s;
+extern const CHKSUM_hw_crc_config_st           hw_crc_cfg_s;
 extern const DBG_MGR_cfg_st             dbg_mgr_cfg_s;
-extern const TIME_cfg_st                time_cfg_s;
+extern const TIME_MGR_cfg_st                time_cfg_s;
 extern const ERX_MGR_init_st            app_erx_mgr_init_s;
 
 /* Not fitted on BLUE_PILL: the display, buzzer and LEDs, the onboard button, the radio, and WiFi and cloud */
@@ -96,7 +96,7 @@ extern const NVM_GEN2_hw_interface_st   nvm_gen2_hw_interface_s;
 extern const MSG_SCHED_cfg_st           msg_sched_cfg_s;
 
 /* CAN1 (APP_CAN_CH_MAIN): the tester's bus. CANTP reassembles into the buffer shared with UDS. */
-extern const TJA1051_func_st            tja1051_func_s;
+extern const TJA1051_func_table_st            tja1051_func_s;
 extern const TJA1051_config_st          tja1051_cfg_s;
 extern       TJA1051_instance_st        tja1051_main_instance_s;
 extern       CANTP_instance_st          app_cantp_instance_s;

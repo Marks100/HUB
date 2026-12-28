@@ -235,16 +235,16 @@ STATIC const TCU_periodic_output_cfg_st tcu_periodic_outputs_s[] =
 const TCU_cfg_st tcu_cfg_s =
 {
     .num_gears                  = (u8_t)( sizeof(tcu_gear_ratios_s) / sizeof(tcu_gear_ratios_s[0u]) ),
-    .lever_sources              = tcu_lever_sources_s,
+    .lever_sources_p              = tcu_lever_sources_s,
     .num_lever_sources          = (u8_t)( sizeof(tcu_lever_sources_s) / sizeof(tcu_lever_sources_s[0u]) ),
-    .periodic_outputs           = tcu_periodic_outputs_s,
+    .periodic_outputs_p           = tcu_periodic_outputs_s,
     .num_periodic_outputs       = (u8_t)( sizeof(tcu_periodic_outputs_s) / sizeof(tcu_periodic_outputs_s[0u]) ),
     .get_rpm_func_p             = app_read_engine_rpm,
     .auto_upshift_rpm           = TCU_AUTO_UPSHIFT_RPM,
     .auto_downshift_rpm         = TCU_AUTO_DOWNSHIFT_RPM,
     .min_auto_shift_interval_ms = TCU_MIN_AUTO_SHIFT_INTERVAL_MS,
-    .gear_ratios                = tcu_gear_ratios_s,
-    .reverse_gear_ratio         = &tcu_reverse_gear_ratio_s,
+    .gear_ratios_p                = tcu_gear_ratios_s,
+    .reverse_gear_ratio_p         = &tcu_reverse_gear_ratio_s,
     .wheel_circumference_m      = TCU_WHEEL_CIRCUMFERENCE_M,
     .coast_decel_kmh_per_s      = TCU_COAST_DECEL_KMH_PER_S,
     .idle_rpm                   = ENGINE_IDLE_RPM,   /* same idle ENGINE_SIM free-revs to at 0% throttle - see
@@ -333,7 +333,7 @@ const APS_cfg_st aps_pedal_cfg_s =
     .ema_weighting                  = APS_EMA_WEIGHTING,
     .ch1_read_func_p                = HAL_ADC_measure_throttle_input,
     .ch2_read_func_p                = NULL_P,
-    .implausible_fn_p               = NULL_P,
+    .implausible_func_p               = NULL_P,
 };
 
 /***************************************************************************************************

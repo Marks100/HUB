@@ -104,7 +104,7 @@ void test_the_client_reads_a_multi_frame_part_number_from_its_node( void )
 
     TMD_TIME_advance_time_ms( TEST_IDENT_DONE_MS );
 
-    TEST_ASSERT_EQUAL( TRUE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number ) );
+    TEST_ASSERT_EQUAL( TRUE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number, DID_POLL_HW_PART_NUMBER_LEN ) );
     TEST_ASSERT_EQUAL_HEX8_ARRAY( test_erx_model_part_number(), part_number, DID_POLL_HW_PART_NUMBER_LEN );
     TEST_ASSERT_TRUE( TMD_ERX_UDS_get_request_count( TMD_ERX_find_instance( TEST_POSITION ) ) > 0u );
     TEST_ASSERT_TRUE( TMD_ERX_UDS_get_response_count( TMD_ERX_find_instance( TEST_POSITION ) ) > 0u );
@@ -128,7 +128,7 @@ void test_a_silent_node_leaves_the_client_without_a_part_number_and_it_asks_agai
 
     TMD_TIME_advance_time_ms( TEST_IDENT_DONE_MS + TEST_AFTER_RETRY_MS );
 
-    TEST_ASSERT_EQUAL( FALSE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number ) );
+    TEST_ASSERT_EQUAL( FALSE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number, DID_POLL_HW_PART_NUMBER_LEN ) );
     TEST_ASSERT_TRUE( TMD_ERX_UDS_get_request_count( TMD_ERX_find_instance( TEST_POSITION ) ) >= 2u );
     TEST_ASSERT_EQUAL_UINT32( 0u, TMD_ERX_UDS_get_response_count( TMD_ERX_find_instance( TEST_POSITION ) ) );
 }
@@ -151,7 +151,7 @@ void test_a_negative_response_leaves_the_client_without_a_part_number( void )
 
     TMD_TIME_advance_time_ms( TEST_IDENT_DONE_MS );
 
-    TEST_ASSERT_EQUAL( FALSE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number ) );
+    TEST_ASSERT_EQUAL( FALSE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number, DID_POLL_HW_PART_NUMBER_LEN ) );
     TEST_ASSERT_TRUE( TMD_ERX_UDS_get_response_count( TMD_ERX_find_instance( TEST_POSITION ) ) > 0u );
 }
 
@@ -198,13 +198,13 @@ void test_a_request_straight_after_a_reply_is_not_refused( void )
     u8_t        written_len = 0u;
     const u8_t* written_p;
 
-    while( ( DID_POLL_get_hw_part_number( TEST_POSITION, part_number ) == FALSE ) && ( waited_ms < TEST_IDENT_DONE_MS ) )    /* up to the moment the reply is in */
+    while( ( DID_POLL_get_hw_part_number( TEST_POSITION, part_number, DID_POLL_HW_PART_NUMBER_LEN ) == FALSE ) && ( waited_ms < TEST_IDENT_DONE_MS ) )    /* up to the moment the reply is in */
     {
         TMD_TIME_advance_time_ms( TEST_STEP_MS );
         waited_ms = (u16_t)( waited_ms + TEST_STEP_MS );
     }
 
-    TEST_ASSERT_EQUAL( TRUE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number ) );
+    TEST_ASSERT_EQUAL( TRUE, DID_POLL_get_hw_part_number( TEST_POSITION, part_number, DID_POLL_HW_PART_NUMBER_LEN ) );
     TEST_ASSERT_EQUAL( FALSE, UDS_CLIENT_is_busy() );
 
     TEST_ASSERT_EQUAL( PASS, UDS_CLIENT_set_node( TEST_POSITION ) );
@@ -234,7 +234,7 @@ void test_nothing_is_sent_for_a_port_with_no_erx( void )
     TMD_TIME_advance_time_ms( TEST_IDENT_DONE_MS );
 
     TEST_ASSERT_EQUAL( FALSE, ERX_MGR_is_erx_available( TEST_PORT_1_POSITION ) );
-    TEST_ASSERT_EQUAL( FALSE, DID_POLL_get_hw_part_number( TEST_PORT_1_POSITION, part_number ) );
+    TEST_ASSERT_EQUAL( FALSE, DID_POLL_get_hw_part_number( TEST_PORT_1_POSITION, part_number, DID_POLL_HW_PART_NUMBER_LEN ) );
     TEST_ASSERT_EQUAL( 0u, TMD_CAN_get_message_count_from_ecu( TEST_BUS_NODES, APP_NODE_REQUEST_BASE_ID + ( TEST_PORT_1_POSITION - APP_ISO_POSITION_FIRST ) ) );
 }
 /*!

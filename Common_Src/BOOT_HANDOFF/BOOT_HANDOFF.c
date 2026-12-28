@@ -66,7 +66,7 @@ void BOOT_HANDOFF_set_fbl_request( false_true_et request )
 {
     u8_t value = ( request == TRUE ) ? 1u : 0u;
 
-    (void)SHARED_RAM_write_field( boot_handoff_st, fbl_request, &value );
+    (void)SHARED_RAM_WRITE_FIELD( boot_handoff_st, fbl_request, &value );
 }
 
 /*!
@@ -83,7 +83,7 @@ false_true_et BOOT_HANDOFF_get_fbl_request( void )
 {
     u8_t value;
 
-    (void)SHARED_RAM_read_field( boot_handoff_st, fbl_request, &value );
+    (void)SHARED_RAM_READ_FIELD( boot_handoff_st, fbl_request, &value );
 
     return( ( value != 0u ) ? TRUE : FALSE );
 }
@@ -106,7 +106,7 @@ void BOOT_HANDOFF_set_fbl_timeout( u32_t timeout_ms )
 {
     u16_t value = (u16_t)timeout_ms;
 
-    (void)SHARED_RAM_write_field( boot_handoff_st, fbl_timeout, &value );
+    (void)SHARED_RAM_WRITE_FIELD( boot_handoff_st, fbl_timeout, &value );
 }
 
 /*!
@@ -123,7 +123,7 @@ u32_t BOOT_HANDOFF_get_fbl_timeout( void )
 {
     u16_t value;
 
-    (void)SHARED_RAM_read_field( boot_handoff_st, fbl_timeout, &value );
+    (void)SHARED_RAM_READ_FIELD( boot_handoff_st, fbl_timeout, &value );
 
     return( value );
 }
@@ -142,7 +142,7 @@ u32_t BOOT_HANDOFF_get_fbl_timeout( void )
 ***************************************************************************************************/
 void BOOT_HANDOFF_set_dataset_valid_mask( u8_t mask )
 {
-    (void)SHARED_RAM_write_field( boot_handoff_st, dataset_valid_mask, &mask );
+    (void)SHARED_RAM_WRITE_FIELD( boot_handoff_st, dataset_valid_mask, &mask );
 }
 
 /*!
@@ -159,7 +159,7 @@ u8_t BOOT_HANDOFF_get_dataset_valid_mask( void )
 {
     u8_t value;
 
-    (void)SHARED_RAM_read_field( boot_handoff_st, dataset_valid_mask, &value );
+    (void)SHARED_RAM_READ_FIELD( boot_handoff_st, dataset_valid_mask, &value );
 
     return( value );
 }
@@ -180,7 +180,7 @@ u8_t BOOT_HANDOFF_get_dataset_valid_mask( void )
 ***************************************************************************************************/
 void BOOT_HANDOFF_set_baud_param( u8_t baud_param )
 {
-    (void)SHARED_RAM_write_field( boot_handoff_st, baud_param, &baud_param );
+    (void)SHARED_RAM_WRITE_FIELD( boot_handoff_st, baud_param, &baud_param );
 }
 
 /*!
@@ -197,7 +197,7 @@ u8_t BOOT_HANDOFF_get_baud_param( void )
 {
     u8_t value = 0u;
 
-    (void)SHARED_RAM_read_field( boot_handoff_st, baud_param, &value );
+    (void)SHARED_RAM_READ_FIELD( boot_handoff_st, baud_param, &value );
 
     return( value );
 }
@@ -216,7 +216,7 @@ u8_t BOOT_HANDOFF_get_baud_param( void )
 ***************************************************************************************************/
 void BOOT_HANDOFF_set_response_owed( u8_t response )
 {
-    (void)SHARED_RAM_write_field( boot_handoff_st, response_owed, &response );
+    (void)SHARED_RAM_WRITE_FIELD( boot_handoff_st, response_owed, &response );
 }
 
 /*!
@@ -233,7 +233,7 @@ u8_t BOOT_HANDOFF_get_response_owed( void )
 {
     u8_t value = BOOT_HANDOFF_RESPONSE_NONE;
 
-    (void)SHARED_RAM_read_field( boot_handoff_st, response_owed, &value );
+    (void)SHARED_RAM_READ_FIELD( boot_handoff_st, response_owed, &value );
 
     return( value );
 }

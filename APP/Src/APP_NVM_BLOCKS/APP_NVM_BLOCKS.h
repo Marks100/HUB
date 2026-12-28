@@ -85,7 +85,7 @@ extern FBL_counter_blk_st                app_fbl_download_attempt_count_g;
 extern FBL_dataset_download_count_blk_st app_fbl_dataset_download_count_g;
 
 /* Every block this image registers, handed to NVM_GEN2_register_blocks() by app_main(). Kept here, not
-   INTEGRATION_STUBS.c, since default_data/version/event_fn describe the block's data, not this
+   INTEGRATION_STUBS.c, since default_data/version/event_func_p describe the block's data, not this
    board's hardware. */
 extern const NVM_GEN2_block_entry_st app_nvm_gen2_block_table_s[];
 extern const u8_t                    app_nvm_gen2_block_count_s;

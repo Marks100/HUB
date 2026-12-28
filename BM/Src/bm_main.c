@@ -34,10 +34,10 @@ extern u32_t __app_code_end__;
 ***************************************************************************************************/
 /* CRC32 IEEE 802.3 - must match app_crc_injector's default --crc-type crc32 (see
    BuildEnv/xBuildEnv/bin/app_crc_injector). STM32F103's hardware CRC only supports this
-   polynomial - see CHKSUM.h's hw_crc_config_st comment. */
-STATIC const hw_crc_config_st hw_crc_cfg_s =
+   polynomial - see CHKSUM.h's CHKSUM_hw_crc_config_st comment. */
+STATIC const CHKSUM_hw_crc_config_st hw_crc_cfg_s =
 {
-   .width             = HW_CRC_WIDTH_32BIT,
+   .width             = CHKSUM_HW_CRC_WIDTH_32BIT,
    .polynomial        = 0x04C11DB7UL,
    .seed              = 0xFFFFFFFFUL,
    .complement_result = TRUE,
@@ -55,44 +55,44 @@ STATIC void crc_init( void )
    init on the fast path, so the two must agree on what SYSCLK already is. */
 STATIC void clk_init( void )
 {
-   CLK_STM32F1_init( &hse8_72mhz_s );
+   CLK_STM32F1_init( &CLK_STM32F1_hse8_72mhz );
 }
 
 
 /***************************************************************************************************
 **                              Boot Manager Configuration                                       **
 ***************************************************************************************************/
-STATIC const bm_config_st bm_config_s =
+STATIC const BM_config_st bm_config_s =
 {
    /* Hardware initialisation */
-   .clk_init  = clk_init,
-   .wdg_init  = NULL_P,  /* APP controls the watchdog, matching AUTOCFG_HUB's BM convention */
-   .wdg_kick  = NULL_P,
-   .crc_init  = crc_init,
+   .clk_init_func_p  = clk_init,
+   .wdg_init_func_p  = NULL_P,  /* APP controls the watchdog, matching AUTOCFG_HUB's BM convention */
+   .wdg_kick_func_p  = NULL_P,
+   .crc_init_func_p  = crc_init,
 
    /* CRC calculation */
-   .crc_calculate = CHKSUM_calc_hw_crc32,
+   .crc_calculate_func_p = CHKSUM_calc_hw_crc32,
 
    /* Signature verification - CRYPTO supplies verifiers in this slot's shape. For ECDSA P-256 use
       CRYPTO_region_verify_ecdsa_p256_sha256 and change the key and sizes below to match */
-   .signature_verify = CRYPTO_region_verify_hmac_sha256,
+   .signature_verify_func_p = CRYPTO_region_verify_hmac_sha256,
 
    /* Platform-specific jump function */
-   .jump_to_address = MCU_JUMP_CORTEXM_to_address,
+   .jump_to_address_func_p = MCU_JUMP_CORTEXM_to_address,
 
    /* Shared RAM interface */
-   .shared_ram_init                   = BOOT_HANDOFF_init,
-   .shared_ram_get_fbl_request        = BOOT_HANDOFF_get_fbl_request,
-   .shared_ram_is_valid               = SHARED_RAM_is_valid,
+   .shared_ram_init_func_p                   = BOOT_HANDOFF_init,
+   .shared_ram_get_fbl_request_func_p        = BOOT_HANDOFF_get_fbl_request,
+   .shared_ram_is_valid_func_p               = SHARED_RAM_is_valid,
 
    /* Dataset results */
-   .shared_ram_set_dataset_valid_mask = BOOT_HANDOFF_set_dataset_valid_mask,
+   .shared_ram_set_dataset_valid_mask_func_p = BOOT_HANDOFF_set_dataset_valid_mask,
 
    /* Memory addresses from the linker script */
    .app_header_address      = (u32_t)&__app_header_start__,
    .app_code_start_address  = (u32_t)&__app_code_start__,
    .app_code_end_address    = (u32_t)&__app_code_end__,
-   .app_presence_pattern    = APP_HEADER_PRESENCE_PATTERN,
+   .app_presence_pattern    = HEADER_PRESENCE_PATTERN,
 
    /* FBL memory addresses - FBL carries its own header (see FBL/linker_script/
       STM32F103C8_FBL_flash.ld), validated the same way APP is before BM_jump_to_fbl() jumps */

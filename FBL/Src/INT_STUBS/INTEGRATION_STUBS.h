@@ -9,10 +9,10 @@
    calls internally (can_init, cantp_init, display_init, ...), so nothing else defined in
    INTEGRATION_STUBS.c is referenced outside of it - unlike APP's INTEGRATION_STUBS.h, which
    exposes one extern per config struct because app_main() calls each init function itself.
-   time_cfg_s is the one exception: TIME_init() is called directly from fbl_main() rather than
-   through fbl_config_st (it has to run before FBL_init(), which is what actually consumes
-   fbl_config_s), the same reason APP's main.c calls TIME_init(&time_cfg_s) itself. */
-extern const fbl_config_st  fbl_config_s;
-extern const TIME_cfg_st    time_cfg_s;
+   time_cfg_s is the one exception: TIME_MGR_init() is called directly from fbl_main() rather than
+   through FBL_config_st (it has to run before FBL_init(), which is what actually consumes
+   fbl_config_s), the same reason APP's main.c calls TIME_MGR_init(&time_cfg_s) itself. */
+extern const FBL_config_st  fbl_config_s;
+extern const TIME_MGR_cfg_st    time_cfg_s;
 
 #endif /* INTEGRATION_STUBS_H */

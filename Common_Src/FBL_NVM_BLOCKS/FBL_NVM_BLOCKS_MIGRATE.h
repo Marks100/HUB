@@ -8,8 +8,8 @@
 *   \note       Split out of FBL_NVM_BLOCKS.c: that file owns what FBL persists (the RAM mirrors
 *               and NVM_GEN2_block_cfg_st configs), this one owns turning an old on-flash fingerprint
 *               record into the current shape. fbl_fingerprint_migrate() is the only thing here with
-*               external linkage - it is an NVM_GEN2_migrate_fn, referenced by
-*               fbl_nvm_gen2_fingerprint_block_s.migrate_fn back in FBL_NVM_BLOCKS.c. The v1..v4
+*               external linkage - it is an NVM_GEN2_migrate_func_t, referenced by
+*               fbl_nvm_gen2_fingerprint_block_s.migrate_func_p back in FBL_NVM_BLOCKS.c. The v1..v4
 *               struct shapes it migrates from stay in FBL_NVM_BLOCKS.h, next to the current shape,
 *               per that header's own note.
 */

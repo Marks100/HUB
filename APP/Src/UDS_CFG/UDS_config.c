@@ -234,13 +234,13 @@ STATIC const UDS_memory_cfg_st read_memory_cfg_s =
    long enough to leave it (the transition into PROGRAMMING resets straight into FBL), so that rule
    belongs in FBL's table, not this one.
 
-   The PROGRAMMING row is the only one with an on_transition callback: entering PROGRAMMING means a
+   The PROGRAMMING row is the only one with an on_transition_func_p callback: entering PROGRAMMING means a
    tester wants FBL entry, so uds_handle_programming_session_notify() (below) sets the shared-RAM
    FBL-request flag before the reset that transition schedules - see that function's own comment.
    The other two rows have nothing project-specific to do on their own account, hence NULL_P. */
 STATIC const UDS_session_transition_st uds_session_table_s[] =
 {
-    /* to                   sec                    action                              on_transition */
+    /* to                   sec                    action                              on_transition_func_p */
     { UDS_SES_DEFAULT,     0u,                    UDS_PENDING_ACTION_NONE,                NULL_P },
     { UDS_SES_EXTENDED,    0u,                    UDS_PENDING_ACTION_NONE,                NULL_P },
     { UDS_SES_PROGRAMMING, APP_SECURITY_LEVEL_1,  UDS_PENDING_ACTION_PROGRAMMING_SESSION, uds_handle_programming_session_notify },
@@ -292,7 +292,7 @@ STATIC false_true_et uds_cfg_is_functional_route( UDS_route_id_t route_id )
 const UDS_init_cfg_st app_uds_init_cfg_s =
 {
     .tp_send_func_p          = PDUR_tx_data,
-    .message_received_notify = NULL_P,
+    .message_received_notify_func_p = NULL_P,
     .service_table_p         = uds_service_table_s,
     .service_table_size      = UDS_TABLE_ROWS( uds_service_table_s ),
     .buffer_p                = app_uds_buffer_g,
@@ -471,7 +471,7 @@ STATIC u8_t uds_handle_communication_control( u16_t subfunc, u8_t* data_p, u16_t
 
     if( ( subfunc == 0x00u ) || ( subfunc == 0x01u ) || ( subfunc == 0x03u ) )
     {
-        MSG_SCHED_set_tx_enabled( ( subfunc == 0x00u ) ? TRUE : FALSE );
+        MSG_SCHED_set_tx_enabled( ( subfunc == 0x00u ) ? ENABLE : DISABLE );
         *len_p = 0u;
         *nrc_p = UDS_RC_POSITIVE_RESPONSE;
     }
@@ -569,12 +569,12 @@ STATIC u8_t uds_handle_write_key( u16_t subfunc, u8_t* data_p, u16_t* len_p, UDS
 ***************************************************************************************************/
 STATIC u8_t uds_handle_read_app_sw_id( u16_t subfunc, u8_t* data_p, u16_t* len_p, UDS_response_code_et* nrc_p )
 {
-    u8_t  sw_version[SW_VERSION_NUM_SIZE];
+    u8_t  sw_version[VER_SW_VERSION_NUM_SIZE];
     s16_t written;
 
     (void)subfunc;
 
-    VER_get_sw_version_num( sw_version );
+    VER_get_sw_version_num( sw_version, VER_SW_VERSION_NUM_SIZE );
 
     written = PRINTF_snprintf( data_p, (u16_t)APP_SW_ID_MAX_LEN, "%u.%u.%u-%s",
                                 sw_version[0], sw_version[1], sw_version[2], VER_get_sw_release_type() );
@@ -596,7 +596,7 @@ STATIC u8_t uds_handle_read_erx_heartbeats( u16_t subfunc, u8_t* data_p, u16_t* 
 {
     (void)subfunc;
 
-    ERX_MGR_get_erx_heartbeat_info( data_p, len_p );
+    ERX_MGR_get_erx_heartbeat_info( data_p, ERX_MGR_HB_INFO_SIZE, len_p );
     *nrc_p = UDS_RC_POSITIVE_RESPONSE;
 
     return( 0u );
@@ -653,9 +653,9 @@ STATIC u8_t uds_handle_read_dtc_information( u16_t subfunc, u8_t* data_p, u16_t*
                 if( subfunc != DTC_REPORT_NUMBER_BY_STATUS_MASK )
                 {
                     dtc_number            = FAULT_MGR_get_dtc_number( fault_id );
-                    data_p[out_len]       = STDC_get_32bit_msb( dtc_number );
-                    data_p[out_len + 1u]  = STDC_get_32bit_lsb( dtc_number );
-                    data_p[out_len + 2u]  = STDC_get_32bit_llsb( dtc_number );
+                    data_p[out_len]       = STDC_GET_32BIT_MSB( dtc_number );
+                    data_p[out_len + 1u]  = STDC_GET_32BIT_LSB( dtc_number );
+                    data_p[out_len + 2u]  = STDC_GET_32BIT_LLSB( dtc_number );
                     data_p[out_len + 3u]  = status;
                     out_len              += DTC_RECORD_LEN;
                 }
@@ -694,7 +694,7 @@ STATIC u8_t uds_handle_clear_diagnostic_information( u16_t subfunc, u8_t* data_p
     {
         *nrc_p = UDS_RC_INCORRECT_MESSAGE_LENGTH_OR_INVALID_FORMAT;
     }
-    else if( STDC_make_32bit( 0u, data_p[0], data_p[1], data_p[2] ) != DTC_GROUP_ALL )
+    else if( STDC_MAKE_32BIT( 0u, data_p[0], data_p[1], data_p[2] ) != DTC_GROUP_ALL )
     {
         *nrc_p = UDS_RC_REQUEST_OUT_OF_RANGE;
     }
@@ -839,7 +839,7 @@ STATIC u8_t uds_handle_link_control( u16_t subfunc, u8_t* data_p, u16_t* len_p, 
 }
 /*!
 ****************************************************************************************************
-*   \brief         PROGRAMMING on_transition callback (uds_session_table_s above)
+*   \brief         PROGRAMMING on_transition_func_p callback (uds_session_table_s above)
 *   \details       Entering PROGRAMMING means a tester wants FBL entry - set the FBL request flag so
 *                  BM boots FBL after the soft reset that transition schedules (see UDS.c's
 *                  uds_apply_session_change()/uds_invoke_pending_action(); this callback runs before
@@ -847,7 +847,7 @@ STATIC u8_t uds_handle_link_control( u16_t subfunc, u8_t* data_p, u16_t* len_p, 
 *
 *                  Whether the transition is allowed at all is not decided here - the row this is
 *                  attached to already gates it on security level, and UDS.c only ever calls a row's
-*                  on_transition for that exact row's to_session (never any other), so this needs no
+*                  on_transition_func_p for that exact row's to_session (never any other), so this needs no
 *                  argument to know which transition fired.
 ***************************************************************************************************/
 STATIC void uds_handle_programming_session_notify( void )

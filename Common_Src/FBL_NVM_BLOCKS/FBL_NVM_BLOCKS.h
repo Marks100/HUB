@@ -82,7 +82,7 @@ typedef struct
                                                fbl_uds_handle_write_fingerprint() in FBL/Src/UDS_CFG/
                                                UDS_config.c. Every write of this DID already means a
                                                flash succeeded - see that function's comment. */
-    u32_t last_flash_timestamp_ms;         /* TIME_get_cumulative_run_time_ms() at the moment of
+    u32_t last_flash_timestamp_ms;         /* TIME_MGR_get_cumulative_run_time_ms() at the moment of
                                                the last successful write - milliseconds since THIS
                                                boot, NOT a wall-clock time (FBL has no RTC). Reset to
                                                a small number on every power cycle; only meaningful
@@ -171,7 +171,7 @@ typedef struct
 ***************************************************************************************************/
 /* RAM mirrors and NVM_GEN2_block_cfg_st configs for the blocks above - defined in
    FBL_NVM_BLOCKS.c, not INTEGRATION_STUBS.c. Everything a config needs (default_data, version,
-   event_fn) is a property of the BLOCK, not the board - nothing here touches hardware. The only
+   event_func_p) is a property of the BLOCK, not the board - nothing here touches hardware. The only
    thing that stays in FBL/Src/INT_STUBS/INTEGRATION_STUBS.c is the NVM_GEN2_hw_interface_st (the
    actual FLS_STM32F1_* wiring) and the NVM_GEN2_register_block() calls themselves, since
    registration order/timing is board_init's call. */

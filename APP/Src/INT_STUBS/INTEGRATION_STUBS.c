@@ -14,7 +14,6 @@
 #include "HAL_UART.h"
 #include "nvic_driver.h"
 #include "FLS_STM32F1.h"
-#include "RF_MGR_NRF24.h"
 #include "SENSOR_NET.h"
 #include "AP_MSG.h"
 #include "GKT_SHIFTER.h"
@@ -35,9 +34,9 @@ const SYSTICK_cfg_st systick_cfg_s =
 /***************************************************************************************************
 **                              CHKSUM                                                            **
 ***************************************************************************************************/
-const hw_crc_config_st hw_crc_cfg_s =
+const CHKSUM_hw_crc_config_st hw_crc_cfg_s =
 {
-    .width             = HW_CRC_WIDTH_32BIT,
+    .width             = CHKSUM_HW_CRC_WIDTH_32BIT,
     .polynomial        = 0x04C11DB7UL,
     .seed              = 0xFFFFFFFFUL,
     .complement_result = TRUE
@@ -55,9 +54,9 @@ const DBG_MGR_cfg_st dbg_mgr_cfg_s =
 /***************************************************************************************************
 **                              TIME                                                              **
 ***************************************************************************************************/
-const TIME_cfg_st time_cfg_s =
+const TIME_MGR_cfg_st time_cfg_s =
 {
-    .time_increment_ms = SCHED_PERIOD_10MS   /* the TIME_increment_time() row in SCHED_config.c */
+    .time_increment_ms = SCHED_PERIOD_10MS   /* the TIME_MGR_increment_time() row in SCHED_config.c */
 };
 
 /***************************************************************************************************
@@ -67,12 +66,12 @@ const TIME_cfg_st time_cfg_s =
    ID range, so neither can overwrite the other */
 const NVM_GEN2_hw_interface_st nvm_gen2_hw_interface_s =
 {
-    .init_func      = FLS_STM32F1_init,
+    .init_func_p      = FLS_STM32F1_init,
     .base_address   = NVM_BASE_ADDRESS,
     .partition_size = FLS_STM32F1_PAGE_SIZE,
     .total_size     = NVM_TOTAL_SIZE,
-    .erase_func     = FLS_STM32F1_erase_sector,
-    .write_func     = FLS_STM32F1_write_data,
+    .erase_func_p     = FLS_STM32F1_erase_sector,
+    .write_func_p     = FLS_STM32F1_write_data,
     .write_align    = 2u    /* the STM32F1 programs a half-word at a time */
 };
 
@@ -118,7 +117,7 @@ STATIC const off_on_et app_erx_port_power_s[AUTOCFG_MAX_PORTS] = { ON, ON };
    ERX_MGR_init() passes on. */
 const ERX_MGR_init_st app_erx_mgr_init_s =
 {
-    .port_pwr_ctrl       = app_erx_mgr_port_power,
+    .port_pwr_ctrl_func_p       = app_erx_mgr_port_power,
     .tx_func_p           = app_erx_mgr_tx,
 
     /* Where each ERX the HUB follows and powers is to live: its ISO position, by port and slot, at most ERX_MGR_MAX_ERX_PER_PORT
@@ -135,7 +134,7 @@ const ERX_MGR_init_st app_erx_mgr_init_s =
     /* No consumer for the finished RF frames yet: they are put together and dropped */
     .rf_agg              =
     {
-        .info_complete   = NULL_P
+        .info_complete_func_p   = NULL_P
     },
 
     .autocfg             =
@@ -160,7 +159,7 @@ const HMI_SH1106_cfg_st hmi_sh1106_cfg_s =
     .flip_horizontal         = TRUE,
     .flip_vertical           = TRUE,
 
-    .enc_mode                = ROTARY_MODE_HARDWARE_TIMER,
+    .enc_mode                = ROTARY_MGR_MODE_HARDWARE_TIMER,
     .enc_get_count_func_p    = HAL_TIM_ENC_get_counter,
     .enc_cnt_max             = 0xFFFFu,
     .enc_reverse_direction   = FALSE,
@@ -233,23 +232,13 @@ NRF24_instance_st nrf24_instance_s =
     .cs_pin_func_p         = HAL_BRD_NRF24_spi_slave_select,
     .spi_func_p            = HAL_SPI1_write_and_read_data,
     .us_delay_func_p       = DWT_delay_us,
-    .packet_tx_conf_func_p = RF_MGR_tx_complete,
-    .packet_rx_func_p      = RF_MGR_frame_received
-};
-
-/***************************************************************************************************
-**                              RF_MGR                                                            **
-***************************************************************************************************/
-STATIC const RF_MGR_NRF24_chip_st rf_mgr_nrf24_chip_s =
-{
-    .nrf24_p = &nrf24_instance_s,
-    .config  = NRF24_HUB_CONFIG
-};
+    .config                = NRF24_HUB_CONFIG};
 
 const RF_MGR_cfg_st rf_mgr_cfg_s =
 {
-    .driver_p        = &RF_MGR_NRF24_driver,
-    .chip_p          = &rf_mgr_nrf24_chip_s,
+    .driver_p        = &NRF24_driver,
+    .dev_p           = &nrf24_instance_s,
+    .rest_mode       = RF_MGR_REST_LISTEN,
     .tx_timeout_ms   = 0u,
     .activity_func_p = HAL_BRD_toggle_onboard_led
 };
@@ -263,9 +252,9 @@ const RF_MGR_cfg_st rf_mgr_cfg_s =
 
 const ESP01_cfg_st esp01_cfg_s =
 {
-    .initial_mode                 = ESP01_STA,
+    .initial_mode                 = ESP01_MODE_STA,
     .uart_tx_func_p               = HAL_USART2_send_data,
-    .network_packet_rx_callback_p = WIFI_esp01_rx_handler,
+    .network_packet_rx_func_p = WIFI_esp01_rx_handler,
     .inter_byte_timeout_ms        = ESP01_INTER_BYTE_TIMEOUT_MS
 };
 
@@ -288,20 +277,20 @@ STATIC void on_wifi_send_complete( pass_fail_et result )
 
 const WIFI_config_st wifi_cfg_s =
 {
-    .ssid                     = (const u8_t*)"BTHub6-TFH6",
-    .password                 = (const u8_t*)"4YEWArmQiDHL",
-    .ap_ssid                  = (const u8_t*)"HUB_AP",
-    .ap_password              = (const u8_t*)"hubpassword",
+    .ssid_p                     = (const u8_t*)"BTHub6-TFH6",
+    .password_p                 = (const u8_t*)"4YEWArmQiDHL",
+    .ap_ssid_p                  = (const u8_t*)"HUB_AP",
+    .ap_password_p              = (const u8_t*)"hubpassword",
     .ap_channel               = 6u,
     .ap_encryption            = 3u,   /* WPA2_PSK */
-    .ap_ip                    = (const u8_t*)AP_MSG_AP_IP,
+    .ap_ip_p                    = (const u8_t*)AP_MSG_AP_IP,
     .mode                     = (WIFI_mode_et)WIFI_STARTUP_MODE,
     .client_link_id           = 4u,   /* top of the 0-4 range - server clients take the free links from 0 */
-    .rx_callback_p            = tb_mqtt_rx_handler,
+    .rx_func_p            = TB_mqtt_rx_handler,
     .server_port              = AP_MSG_SERVER_PORT,   /* text sent to it is shown on the Messages screen */
-    .server_rx_callback_p     = AP_MSG_on_rx,
+    .server_rx_func_p     = AP_MSG_on_rx,
     .server_on_station        = ( WIFI_SERVER_ON_STATION == 1u ) ? TRUE : FALSE,
-    .send_complete_callback_p = on_wifi_send_complete,
+    .send_complete_func_p = on_wifi_send_complete,
     .rssi_polling_enabled     = TRUE
 };
 
@@ -310,14 +299,14 @@ const WIFI_config_st wifi_cfg_s =
 ***************************************************************************************************/
 TB_config_st tb_cfg_s =
 {
-    .broker           = "thingsboard.cloud",
+    .broker_p           = "thingsboard.cloud",
     .port             = 1883u,
-    .client_id        = "HUB_DEVICE",
-    .token            = "wHngu0Owdj1xt4pfhFdS",
+    .client_id_p        = "HUB_DEVICE",
+    .token_p            = "wHngu0Owdj1xt4pfhFdS",
     .send_func_p      = WIFI_send,
-    .telemetry_topics = tb_telemetry_topics_s,
+    .telemetry_topics_p = tb_telemetry_topics_s,
     .num_telemetry    = 0u,   /* set by TB_CBK_init() */
-    .rpc_handlers     = tb_rpc_handlers_s,
+    .rpc_handlers_p     = tb_rpc_handlers_s,
     .num_rpc_handlers = 0u    /* set by TB_CBK_init() */
 };
 #endif /* HW_VARIANT == SUPER_PILL */
@@ -325,16 +314,16 @@ TB_config_st tb_cfg_s =
 /***************************************************************************************************
 **                              TJA1051 CAN transceiver                                           **
 ***************************************************************************************************/
-const TJA1051_func_st tja1051_func_s =
+const TJA1051_func_table_st tja1051_func_s =
 {
-    .en_pin_set = HAL_BRD_TJA1051_set_en_pin,
-    .s_pin_set  = NULL_P
+    .en_pin_set_func_p = HAL_BRD_TJA1051_set_en_pin,
+    .s_pin_set_func_p  = NULL_P
 };
 
 const TJA1051_config_st tja1051_cfg_s =
 {
     .initial_mode   = TJA1051_MODE_NORMAL,
-    .event_callback = NULL_P
+    .event_callback_func_p = NULL_P
 };
 
 TJA1051_instance_st tja1051_main_instance_s;
@@ -495,7 +484,7 @@ const DIAG_GW_cfg_st app_diag_gw_cfg_s =
     .tester_idle_ms   = 5500u,
     .local_ms         = 1000u,
     .node_available_func_p = ERX_MGR_is_erx_available,    /* a node is the ISO position of an ERX, APP_ISO_POSITION_FIRST + node: only one that is configured and heard is reserved */
-    .time_ms_func_p   = TIME_get_cumulative_run_time_ms,
+    .time_ms_func_p   = TIME_MGR_get_cumulative_run_time_ms,
     .send_to_node_func_p   = app_diag_gw_send_to_node,
     .send_to_tester_func_p = app_diag_gw_send_to_tester,
     .set_local_tx_id_func_p = app_diag_gw_set_local_tx_id,
@@ -537,10 +526,10 @@ const CANIF_channel_cfg_st canif_channels_s[APP_CAN_NUM_CHANNELS] =
 {
     [APP_CAN_CH_MAIN] =
     {
-        .send_frame      = HAL_CAN_send_frame,
-        .ctrl_set_mode   = HAL_CAN_set_mode,
-        .ctrl_get_status = HAL_CAN_get_status,
-        .trcv_set_mode   = TJA1051_canif_set_mode,
+        .send_frame_func_p      = HAL_CAN_send_frame,
+        .ctrl_set_mode_func_p   = HAL_CAN_set_mode,
+        .ctrl_get_status_func_p = HAL_CAN_get_status,
+        .trcv_set_mode_func_p   = TJA1051_canif_set_mode,
         .trcv_inst_p     = &tja1051_main_instance_s,
         .rx_pdus_p       = canif_main_rx_pdus_s,
         .num_rx_pdus     = (u8_t)( sizeof( canif_main_rx_pdus_s ) / sizeof( canif_main_rx_pdus_s[0u] ) ),
@@ -549,7 +538,7 @@ const CANIF_channel_cfg_st canif_channels_s[APP_CAN_NUM_CHANNELS] =
     },
     [APP_CAN_CH_CAN2] =
     {
-        .send_frame_inst = MCP2515_send_frame,
+        .send_frame_inst_func_p = MCP2515_send_frame,
         .send_inst_p     = &mcp2515_can2_instance_s,
         .rx_pdus_p       = canif_can2_rx_pdus_s,
         .num_rx_pdus     = (u8_t)( sizeof( canif_can2_rx_pdus_s ) / sizeof( canif_can2_rx_pdus_s[0u] ) ),
@@ -705,136 +694,136 @@ STATIC void app_pdur_gw_node_rx( PDUR_pdu_id_t pdu_id, const COMSTACK_pdu_info_s
 const PDUR_route_st pdur_routing_table_s[] =
 {
     /* Sensor slots, disabled - remove the // to enable */
-    //[APP_PDU_SENSOR_BASE + 0u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 1u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 2u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 3u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 4u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 5u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 6u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 7u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 8u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 9u]  = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 10u] = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_SENSOR_BASE + 11u] = { .tx_func = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 0u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 1u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 2u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 3u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 4u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 5u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 6u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 7u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 8u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 9u]  = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 10u] = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_SENSOR_BASE + 11u] = { .tx_func_p = CANIF_pdur_tx },
 
     /* Shifter frames go to GKT_SHIFTER's gateway, never straight to TCU */
-    [APP_PDU_GKT_LEVER_RX]     = { .rx_func = app_pdur_gkt_lever_rx },
-    [APP_PDU_GKT_HEARTBEAT_RX] = { .rx_func = app_pdur_gkt_heartbeat_rx },
+    [APP_PDU_GKT_LEVER_RX]     = { .rx_func_p = app_pdur_gkt_lever_rx },
+    [APP_PDU_GKT_HEARTBEAT_RX] = { .rx_func_p = app_pdur_gkt_heartbeat_rx },
 
     /* UDS_tx_confirmation releases the shared buffer once a response has actually gone out */
     [APP_PDU_UDS_FUNCTIONAL] =
     {
-        .rx_func        = UDS_rx_indication,
-        .tx_func        = CANTP_pdur_tx,
+        .rx_func_p        = UDS_rx_indication,
+        .tx_func_p        = CANTP_pdur_tx,
         .tx_ctx_p       = &app_cantp_instance_s,
-        .txConfirmation = UDS_tx_confirmation
+        .tx_confirmation_func_p = UDS_tx_confirmation
     },
     [APP_PDU_UDS_PHYSICAL] =
     {
-        .rx_func        = UDS_rx_indication,
-        .tx_func        = CANTP_pdur_tx,
+        .rx_func_p        = UDS_rx_indication,
+        .tx_func_p        = CANTP_pdur_tx,
         .tx_ctx_p       = &app_cantp_instance_s,
-        .txConfirmation = UDS_tx_confirmation
+        .tx_confirmation_func_p = UDS_tx_confirmation
     },
 
     /* The HUB's own requests to the nodes on CAN2 (DIAG_GW_local_reserve() picks the real node ID) */
     [APP_PDU_NODE_DIAG] =
     {
-        .rx_func        = UDS_CLIENT_rx_indication,
-        .tx_func        = CANTP_pdur_tx,
+        .rx_func_p        = UDS_CLIENT_rx_indication,
+        .tx_func_p        = CANTP_pdur_tx,
         .tx_ctx_p       = &app_cantp2_instance_s,
-        .txConfirmation = UDS_CLIENT_tx_confirmation
+        .tx_confirmation_func_p = UDS_CLIENT_tx_confirmation
     },
 
     /* The gateway: the CANIF receive tables map the tester's request IDs (CAN1) and the nodes' response IDs
        (CAN2) to these two routes, and DIAG_GW is told the ID so it knows the node. It sends the frames on
        through the two transmit routes: CANIF sends them on the ID they came in with */
-    [APP_PDU_GW_TESTER]    = { .rx_func = app_pdur_gw_tester_rx },
-    [APP_PDU_GW_NODE]      = { .rx_func = app_pdur_gw_node_rx },
-    [APP_PDU_GW_TESTER_TX] = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_GW_NODE_TX]   = { .tx_func = CANIF_pdur_tx },
+    [APP_PDU_GW_TESTER]    = { .rx_func_p = app_pdur_gw_tester_rx },
+    [APP_PDU_GW_NODE]      = { .rx_func_p = app_pdur_gw_node_rx },
+    [APP_PDU_GW_TESTER_TX] = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_GW_NODE_TX]   = { .tx_func_p = CANIF_pdur_tx },
 
     /* ERX_MGR follows the ERXs' heartbeats: the ISO position is in the ID, which PDUR passes up */
-    [APP_PDU_ERX_HEARTBEAT_RX] = { .rx_func = app_pdur_erx_heartbeat_rx },
+    [APP_PDU_ERX_HEARTBEAT_RX] = { .rx_func_p = app_pdur_erx_heartbeat_rx },
 
     /* What ERX_MGR and AUTOCFG send to the ERXs */
-    [APP_PDU_ERX_TX] = { .tx_func = CANIF_pdur_tx },
+    [APP_PDU_ERX_TX] = { .tx_func_p = CANIF_pdur_tx },
 
     /* Plain-frame routes - CANIF sends by PDU ID (its transmit table) and queues what the controller's
        mailboxes can't take at once */
-    [APP_PDU_GKT_LED_TX]                                   = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_GKT_BACKLIGHT_TX]                             = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_TCU_GEAR_STATE_TX]                            = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_TCU_DYNAMICS_TX]                              = { .tx_func = CANIF_pdur_tx },
+    [APP_PDU_GKT_LED_TX]                                   = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_GKT_BACKLIGHT_TX]                             = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_TCU_GEAR_STATE_TX]                            = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_TCU_DYNAMICS_TX]                              = { .tx_func_p = CANIF_pdur_tx },
 
     /* MRA_CLUSTER - frames CarCluster sends on its second bus ([CAN2] in MRA_CLUSTER.h) also go out
        on the main bus here */
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_IGNITION]       = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_KEY_STATUS]     = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_DOOR_STATUS]    = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_RPM]            = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_SPEED]          = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_TRANS1]         = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_GEARBOX_ALIVE]  = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_DRIVE_MODE]     = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_COOLANT_TEMP]   = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_ABS]            = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_LIGHTS]         = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_LIGHTS2]        = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_BLINKERS]       = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_FUEL_LEVEL]     = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_TRACTION]       = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_AIRBAG]         = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_DISTRONIC]      = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_ENGINE_WARN]    = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_POWER_STEERING] = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_TPMS]           = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_ASSIST_ERRORS]  = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_SAFETY_ERRORS]  = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_BRAKE_FLUID]    = { .tx_func = CANIF_pdur_tx },
-    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_STEERING_BTNS]  = { .tx_func = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_IGNITION]       = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_KEY_STATUS]     = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_DOOR_STATUS]    = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_RPM]            = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_SPEED]          = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_TRANS1]         = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_GEARBOX_ALIVE]  = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_DRIVE_MODE]     = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_COOLANT_TEMP]   = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_ABS]            = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_LIGHTS]         = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_LIGHTS2]        = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_BLINKERS]       = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_FUEL_LEVEL]     = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_TRACTION]       = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_AIRBAG]         = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_DISTRONIC]      = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_ENGINE_WARN]    = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_POWER_STEERING] = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_TPMS]           = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_ASSIST_ERRORS]  = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_SAFETY_ERRORS]  = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_BRAKE_FLUID]    = { .tx_func_p = CANIF_pdur_tx },
+    [APP_PDU_MRA_TX_BASE + MRA_CLUSTER_MSG_STEERING_BTNS]  = { .tx_func_p = CANIF_pdur_tx },
 
     /* MQB cluster frames, disabled - remove the // to enable */
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_ENGINE_RPM]        = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_SPEED_ODOMETER]    = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_COOLANT_TEMP]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_OIL_TEMP]          = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_BOOST_PRESSURE]    = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FUEL_LEVEL]        = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_GEAR_SELECTOR]     = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_GEAR_DISPLAY]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_START_STOP]        = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_LIGHTING]          = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FOG_LIGHTS]        = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_DOOR_STATUS]       = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_AMBIENT_TEMP]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_BACKLIGHT]         = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_WASHER_FLUID]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_HANDBRAKE_BRAKE]   = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_ABS_ESP]           = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_WHEEL_SPEEDS]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_STEERING_ANGLE]    = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_EPS_WARNING]       = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_AIRBAG]            = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_SEATBELT]          = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_TPMS]              = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_BRAKE_PAD_WEAR]    = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_ACC]               = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FRONT_ASSIST]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_LANE_ASSIST]       = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FATIGUE]           = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_KEYLESS]           = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_NM_SYNC]           = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_GATEWAY_HEARTBEAT] = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_HVAC_TEMP]         = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_UNMAPPED]          = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_IGNITION]          = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_AUDIO_TRACK]       = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_NAV]               = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_PHONE_CALL]        = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_NEEDLE_SWEEP]      = { .tx_func = CANIF_pdur_tx },
-    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_TRIP_RESET]        = { .tx_func = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_ENGINE_RPM]        = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_SPEED_ODOMETER]    = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_COOLANT_TEMP]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_OIL_TEMP]          = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_BOOST_PRESSURE]    = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FUEL_LEVEL]        = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_GEAR_SELECTOR]     = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_GEAR_DISPLAY]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_START_STOP]        = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_LIGHTING]          = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FOG_LIGHTS]        = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_DOOR_STATUS]       = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_AMBIENT_TEMP]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_BACKLIGHT]         = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_WASHER_FLUID]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_HANDBRAKE_BRAKE]   = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_ABS_ESP]           = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_WHEEL_SPEEDS]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_STEERING_ANGLE]    = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_EPS_WARNING]       = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_AIRBAG]            = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_SEATBELT]          = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_TPMS]              = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_BRAKE_PAD_WEAR]    = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_ACC]               = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FRONT_ASSIST]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_LANE_ASSIST]       = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_FATIGUE]           = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_KEYLESS]           = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_NM_SYNC]           = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_GATEWAY_HEARTBEAT] = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_HVAC_TEMP]         = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_UNMAPPED]          = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_IGNITION]          = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_AUDIO_TRACK]       = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_NAV]               = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_PHONE_CALL]        = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_NEEDLE_SWEEP]      = { .tx_func_p = CANIF_pdur_tx },
+    //[APP_PDU_MQB_TX_BASE + MQB_CLUSTER_MSG_TRIP_RESET]        = { .tx_func_p = CANIF_pdur_tx },
 };
 
 const u16_t pdur_num_routes_s = (u16_t)( sizeof( pdur_routing_table_s ) / sizeof( pdur_routing_table_s[0u] ) );
@@ -904,7 +893,7 @@ STATIC const MSG_SCHED_msg_cfg_st can_msg_table_s[] =
 
 const MSG_SCHED_cfg_st msg_sched_cfg_s =
 {
-    .msg_table = can_msg_table_s,
+    .msg_table_p = can_msg_table_s,
     .num_msgs  = (u8_t)( sizeof( can_msg_table_s ) / sizeof( can_msg_table_s[0u] ) )
 };
 

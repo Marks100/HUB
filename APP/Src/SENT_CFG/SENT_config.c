@@ -50,10 +50,10 @@ STATIC const SENT_TX_cfg_st sent_tx_cfg_s =
 
 	.tim_update_isr =
 	{
-		.set_pin_fn_p      = HAL_BRD_SENT_TX_set_pin,
-		.set_period_fn_p   = HAL_TIM1_set_reload,
-		.timer_start_fn_p  = HAL_TIM1_start_periodic,
-		.timer_stop_fn_p   = HAL_TIM1_stop
+		.set_pin_func_p      = HAL_BRD_SENT_TX_set_pin,
+		.set_period_func_p   = HAL_TIM1_set_reload,
+		.timer_start_func_p  = HAL_TIM1_start_periodic,
+		.timer_stop_func_p   = HAL_TIM1_stop
 	}
 };
 

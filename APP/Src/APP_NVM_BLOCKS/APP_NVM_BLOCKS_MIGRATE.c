@@ -53,7 +53,7 @@ STATIC void app_generic_data_migrate_v1_to_v2( const APP_generic_data_blk_v1_st*
 /*!
 ****************************************************************************************************
 *
-*   \brief         NVM_GEN2_migrate_fn for the generic data block
+*   \brief         NVM_GEN2_migrate_func_t for the generic data block
 *
 *   \author        MS
 *

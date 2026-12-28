@@ -84,7 +84,7 @@ STATIC const UDS_security_access_entry_st security_access_cfg_s[UDS_SECURITY_ACC
 
 /* TesterPresent (0x3E) is also a row below - see UDS_tester_present_cfg_st's comment in UDS.h.
    FBL_reset_auto_boot_timer() is the TesterPresent-specific half of what used to be wired to both
-   .message_received_notify and .tester_present_notify in fbl_uds_func_table_s
+   .message_received_notify_func_p and .tester_present_notify in fbl_uds_func_table_s
    (FBL/Src/INT_STUBS/INTEGRATION_STUBS.c) - that field now only covers the "any SID" half. */
 STATIC const UDS_tester_present_cfg_st tester_present_cfg_s =
 {
@@ -180,11 +180,11 @@ STATIC UDS_subfunction_table_st read_data_by_identifier_subfuncs_s[] =
    drops back to DEFAULT, or simply vanishes, is still covered by FBL's own auto-boot timer
    (fbl_run_auto_boot_timer(), FBL.c), which runs regardless of session - just FBL_BOOT_DELAY_S
    later rather than immediately. */
-/* No row needs an on_transition callback - FBL has nothing project-specific to do on any
+/* No row needs an on_transition_func_p callback - FBL has nothing project-specific to do on any
    transition itself (see UDS_session_transition_st's comment in UDS.h for what that field is). */
 STATIC const UDS_session_transition_st uds_session_table_s[] =
 {
-    /* to               sec  action                    on_transition */
+    /* to               sec  action                    on_transition_func_p */
     { UDS_SES_PROGRAMMING, 0u,  UDS_PENDING_ACTION_NONE,       NULL_P },
     { UDS_SES_EXTENDED,    0u,  UDS_PENDING_ACTION_NONE,       NULL_P },
     { UDS_SES_DEFAULT,     0u,  UDS_PENDING_ACTION_NONE,       NULL_P },
@@ -282,7 +282,7 @@ STATIC u8_t fbl_uds_handle_request_seed( u16_t subfunc, u8_t* data_p, u16_t* len
     /* UDS.c refuses this with NRC 0x37 itself during a lockout, and arms
        UDS_security_seed_was_requested() once this returns UDS_RC_POSITIVE_RESPONSE (see
        uds_process_security_access()'s comment in UDS.c) - nothing to check or record here. */
-    fbl_last_seed_s = TIME_get_cumulative_run_time_ms() * FBL_SECURITY_SEED_MULTIPLIER;
+    fbl_last_seed_s = TIME_MGR_get_cumulative_run_time_ms() * FBL_SECURITY_SEED_MULTIPLIER;
 
     STDC_copy_32bit_to_buffer_msb_first( data_p, fbl_last_seed_s );
     *len_p = 4u;
@@ -394,7 +394,7 @@ STATIC u8_t fbl_uds_handle_write_fingerprint( u16_t subfunc, u8_t* data_p, u16_t
         fbl_fingerprint_g.len = (u8_t)fingerprint_len;
         STDC_memcpy( fbl_fingerprint_g.data, data_p, (u8_t)fingerprint_len );
         fbl_fingerprint_g.flash_count++;
-        fbl_fingerprint_g.last_flash_timestamp_ms         = TIME_get_cumulative_run_time_ms();
+        fbl_fingerprint_g.last_flash_timestamp_ms         = TIME_MGR_get_cumulative_run_time_ms();
         fbl_fingerprint_g.boot_count_at_flash             = fbl_boot_count_g.count;
         fbl_fingerprint_g.download_attempt_count_at_flash = fbl_download_attempt_count_g.count;
         NVM_GEN2_flush_block( FBL_FINGERPRINT_BLOCK_ID );

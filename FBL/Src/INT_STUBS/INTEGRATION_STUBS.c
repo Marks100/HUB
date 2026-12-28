@@ -49,9 +49,9 @@ extern u32_t __app_code_end__;
 /***************************************************************************************************
 **                              Timekeeping                                                       **
 ***************************************************************************************************/
-/* Passed to TIME_init(), called directly from fbl_main() rather than through fbl_config_st, since
+/* Passed to TIME_MGR_init(), called directly from fbl_main() rather than through FBL_config_st, since
    it has to run before FBL_init() (which is what actually consumes fbl_config_s). */
-const TIME_cfg_st time_cfg_s = 
+const TIME_MGR_cfg_st time_cfg_s = 
 {
     .time_increment_ms = 1u 
 };
@@ -60,9 +60,9 @@ const TIME_cfg_st time_cfg_s =
 **                              Clock / CRC                                                       **
 ***************************************************************************************************/
 /* Same CRC profile as BM/APP - must match app_crc_injector's --crc-type. */
-STATIC const hw_crc_config_st hw_crc_cfg_s =
+STATIC const CHKSUM_hw_crc_config_st hw_crc_cfg_s =
 {
-    .width             = HW_CRC_WIDTH_32BIT,
+    .width             = CHKSUM_HW_CRC_WIDTH_32BIT,
     .polynomial        = 0x04C11DB7UL,
     .seed              = 0xFFFFFFFFUL,
     .complement_result = TRUE,
@@ -75,7 +75,7 @@ STATIC void crc_init( void )
 
 STATIC void clk_init( void )
 {
-    CLK_STM32F1_init( &hse8_72mhz_s );
+    CLK_STM32F1_init( &CLK_STM32F1_hse8_72mhz );
 }
 
 /***************************************************************************************************
@@ -91,12 +91,12 @@ STATIC void clk_init( void )
    the full argument. */
 STATIC const NVM_GEN2_hw_interface_st fbl_nvm_gen2_hw_interface_s =
 {
-    .init_func          = FLS_STM32F1_init,
+    .init_func_p          = FLS_STM32F1_init,
     .base_address       = NVM_BASE_ADDRESS,
     .partition_size     = FLS_STM32F1_PAGE_SIZE,
     .total_size         = NVM_TOTAL_SIZE,
-    .erase_func         = FLS_STM32F1_erase_sector,
-    .write_func         = FLS_STM32F1_write_data
+    .erase_func_p         = FLS_STM32F1_erase_sector,
+    .write_func_p         = FLS_STM32F1_write_data
 };
 
 /* All four blocks FBL registers - IDs, struct shapes, RAM mirrors and NVM_GEN2_block_cfg_st
@@ -107,7 +107,7 @@ STATIC const NVM_GEN2_hw_interface_st fbl_nvm_gen2_hw_interface_s =
    concern. APP reads the fingerprint via NVM_GEN2_read_block( FBL_FINGERPRINT_BLOCK_ID, ... ) and
    needs the ID and struct shape (also in FBL_NVM_BLOCKS.h) to decode it. */
 
-/* fbl_config_st's download_attempt_notify_func_p - called once per accepted 0x34 RequestDownload,
+/* FBL_config_st's download_attempt_notify_func_p - called once per accepted 0x34 RequestDownload,
    see FBL_download_attempt_notify_func_t's comment in FBL.h. Flushes immediately for the same
    reason fbl_uds_handle_write_fingerprint() (FBL/Src/UDS_CFG/UDS_config.c) does: FBL never ticks
    NVM_GEN2 in the background, so a request left merely pending here would never actually reach
@@ -118,7 +118,7 @@ STATIC void fbl_download_attempt_notify( void )
     NVM_GEN2_flush_block( FBL_DOWNLOAD_ATTEMPT_COUNT_BLOCK_ID );
 }
 
-/* fbl_config_st's dataset_download_notify_func_p - called once per accepted 0x34 RequestDownload
+/* FBL_config_st's dataset_download_notify_func_p - called once per accepted 0x34 RequestDownload
    that targets a dataset region, alongside (not instead of) fbl_download_attempt_notify() above.
    index is always < FBL_DATASET_DOWNLOAD_COUNT_MAX in practice (FBL.c only ever passes a valid
    dataset_table_p index), but bounds-checked anyway since this writes flash - never trust an index
@@ -145,7 +145,7 @@ STATIC const NVM_GEN2_block_entry_st fbl_nvm_gen2_block_table_s[] =
     { FBL_VPM_APPLIED_BLOCK_ID,  &fbl_nvm_gen2_vpm_applied_block_s }
 };
 
-/* fbl_config_st's board_init - flash driver bring-up, shared RAM bring-up and NVM bring-up are
+/* FBL_config_st's board_init - flash driver bring-up, shared RAM bring-up and NVM bring-up are
    independent of each other (order between them does not matter), but shared RAM must be up
    before reprog_request_clear_func_p runs, so all three are combined into that one early slot. */
 STATIC void fbl_board_init( void )
@@ -288,7 +288,7 @@ STATIC u8_t display_put_u8( char* line_p, u8_t pos, u8_t value, u8_t width )
 STATIC void display_render( u8_t percent, u8_t seconds_remaining )
 {
     char  line[SH1106_MAX_CHARS_PER_LINE + 1u];
-    u8_t  sw_version[SW_VERSION_NUM_SIZE];
+    u8_t  sw_version[VER_SW_VERSION_NUM_SIZE];
     u8_t  pos;
 
     SH1106_buffer_clear( &fbl_display_instance_s );
@@ -296,7 +296,7 @@ STATIC void display_render( u8_t percent, u8_t seconds_remaining )
     /* VER_init() (called from FBL_init(), before board_init()/display_init() run - see FBL.c)
        has already populated this from autoversion.h, same source as the 0xF180 boot-software-ID
        UDS response (FBL_uds_handle_read_boot_sw_id()). */
-    VER_get_sw_version_num( sw_version );
+    VER_get_sw_version_num( sw_version, VER_SW_VERSION_NUM_SIZE );
     pos = display_put_text( line, 0u, "BOOTLOADER v" );
     pos = display_put_u8( line, pos, sw_version[0], 0u );
     pos = display_put_char( line, pos, '.' );
@@ -318,7 +318,7 @@ STATIC void display_render( u8_t percent, u8_t seconds_remaining )
 
 STATIC void display_init( void )
 {
-    STATIC const sh1106_config_st display_cfg_s =
+    STATIC const SH1106_config_st display_cfg_s =
     {
         .i2c_write_func_p  = HAL_I2C_write_registers,   /* Signatures already match - no adapter */
         .i2c_address       = SH1106_I2C_ADDR_DEFAULT,
@@ -340,7 +340,7 @@ STATIC void display_init( void )
 ***************************************************************************************************/
 STATIC void fbl_systick_callback( void )
 {
-    TIME_increment_time();
+    TIME_MGR_increment_time();
 
     SH1106_tick( &fbl_display_instance_s );
 
@@ -374,16 +374,16 @@ STATIC void tja1051_en_pin_set( low_high_et state )
     }
 }
 
-STATIC const TJA1051_func_st tja1051_func_table_s =
+STATIC const TJA1051_func_table_st tja1051_func_table_s =
 {
-    .en_pin_set = tja1051_en_pin_set,
-    .s_pin_set  = NULL_P,  /* base TJA1051 has no S pin on this board */
+    .en_pin_set_func_p = tja1051_en_pin_set,
+    .s_pin_set_func_p  = NULL_P,  /* base TJA1051 has no S pin on this board */
 };
 
 STATIC const TJA1051_config_st tja1051_config_s =
 {
     .initial_mode   = TJA1051_MODE_NORMAL,
-    .event_callback = NULL_P,
+    .event_callback_func_p = NULL_P,
 };
 
 STATIC TJA1051_instance_st fbl_tja1051_instance_s;
@@ -448,7 +448,7 @@ STATIC const CANIF_tx_pdu_st fbl_canif_tx_pdus_s[] =
    of flash for nothing. No state_p: FBL carries ISO-TP only, so it needs no plain-frame queues. */
 STATIC const CANIF_channel_cfg_st fbl_canif_channels_s[] =
 {
-    { .send_frame  = HAL_CAN_send_frame,
+    { .send_frame_func_p  = HAL_CAN_send_frame,
       .rx_pdus_p   = fbl_can_rx_pdus_s,
       .num_rx_pdus = (u8_t)( sizeof( fbl_can_rx_pdus_s ) / sizeof( fbl_can_rx_pdus_s[0] ) ),
       .cantp_p     = &fbl_cantp_instance_s },
@@ -462,7 +462,7 @@ STATIC const CANIF_cfg_st fbl_canif_cfg_s =
     .num_tx_pdus  = (u16_t)( sizeof( fbl_canif_tx_pdus_s ) / sizeof( fbl_canif_tx_pdus_s[0] ) )
 };
 
-/* fbl_config_st's comms_tick_func_p - CAN-TP must pump its queue before UDS_tick() can see
+/* FBL_config_st's comms_tick_func_p - CAN-TP must pump its queue before UDS_tick() can see
    anything it finished reassembling this cycle, so this owns the order rather than exposing
    separately-orderable slots. */
 STATIC void fbl_comms_tick( void )
@@ -489,10 +489,10 @@ typedef enum
    shared buffer and any scheduled reset/APP jump until then. */
 STATIC const PDUR_route_st fbl_pdur_routing_table_s[] =
 {
-    [FBL_PDU_UDS_FUNCTIONAL] = { .rx_func = UDS_rx_indication, .tx_func = CANTP_pdur_tx, .tx_ctx_p = &fbl_cantp_instance_s,
-      .txConfirmation = UDS_tx_confirmation },
-    [FBL_PDU_UDS_PHYSICAL] = { .rx_func = UDS_rx_indication, .tx_func = CANTP_pdur_tx, .tx_ctx_p = &fbl_cantp_instance_s,
-      .txConfirmation = UDS_tx_confirmation },
+    [FBL_PDU_UDS_FUNCTIONAL] = { .rx_func_p = UDS_rx_indication, .tx_func_p = CANTP_pdur_tx, .tx_ctx_p = &fbl_cantp_instance_s,
+      .tx_confirmation_func_p = UDS_tx_confirmation },
+    [FBL_PDU_UDS_PHYSICAL] = { .rx_func_p = UDS_rx_indication, .tx_func_p = CANTP_pdur_tx, .tx_ctx_p = &fbl_cantp_instance_s,
+      .tx_confirmation_func_p = UDS_tx_confirmation },
 };
 
 /* UDS_init_cfg_st.is_functional_route_func_p - see there */
@@ -515,7 +515,7 @@ STATIC false_true_et fbl_uds_is_functional_route( UDS_route_id_t route_id )
    UDS_func_p_st here - both moved into UDS_config.c service table rows (ecu_reset_cfg_s /
    tester_present_cfg_s, SID 0x11 / 0x3E - see UDS_ecu_reset_cfg_st/UDS_tester_present_cfg_st in
    UDS.h). FBL manages its own 30s boot delay rather than using UDS.c's S3 timeout (there is no
-   s3_timeout_notify hook any more). tp_send_func_p/message_received_notify (PDUR_tx_data /
+   s3_timeout_notify hook any more). tp_send_func_p/message_received_notify_func_p (PDUR_tx_data /
    FBL_reset_auto_boot_timer - the latter covers the "any SID" half of keeping FBL's boot-delay
    timer fresh; TesterPresent's own half is tester_present_cfg_s above) are now assigned directly
    in fbl_uds_init_cfg_s below instead of a separate wrapper object - see UDS_init_cfg_st's comment
@@ -540,7 +540,7 @@ STATIC const CANTP_cfg_st fbl_cantp_cfg_s =
     .N_Bs                    = CANTP_DEFAULT_N_BS
 };
 
-/* fbl_config_st's comms_init - one slot for the whole stack instead of four, since CAN-TP needs a
+/* FBL_config_st's comms_init - one slot for the whole stack instead of four, since CAN-TP needs a
    working CAN driver, PDUR needs CAN-TP, and UDS needs PDUR: a strict dependency chain, not four
    independently optional stages, so nothing is lost by not exposing them separately. */
 STATIC void fbl_comms_init( void )
@@ -588,7 +588,7 @@ STATIC void fbl_comms_init( void )
     const UDS_init_cfg_st fbl_uds_init_cfg_s =
     {
         .tp_send_func_p          = PDUR_tx_data,
-        .message_received_notify = FBL_reset_auto_boot_timer,
+        .message_received_notify_func_p = FBL_reset_auto_boot_timer,
         .service_table_p         = UDS_get_service_table(),
         .service_table_size      = UDS_get_service_table_size(),
         .buffer_p                = fbl_uds_buffer_s,
@@ -619,16 +619,16 @@ STATIC void fbl_comms_init( void )
 **                              Field Bootloader Configuration                                    **
 ***************************************************************************************************/
 
-const fbl_config_st fbl_config_s =
+const FBL_config_st fbl_config_s =
 {
     /* Initialisation functions */
-    .clk_init        = clk_init,
-    .wdg_init        = NULL_P,
-    .comms_init      = fbl_comms_init,
-    .crc_init        = crc_init,
-    .board_init      = fbl_board_init,
-    .systick_init    = systick_init,
-    .display_init    = display_init,
+    .clk_init_func_p        = clk_init,
+    .wdg_init_func_p        = NULL_P,
+    .comms_init_func_p      = fbl_comms_init,
+    .crc_init_func_p        = crc_init,
+    .board_init_func_p      = fbl_board_init,
+    .systick_init_func_p    = systick_init,
+    .display_init_func_p    = display_init,
 
     /* Runtime function pointers */
     .wdg_kick_func_p           = NULL_P,

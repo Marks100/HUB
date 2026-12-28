@@ -49,15 +49,15 @@ TB_rpc_handler_entry_st tb_rpc_handlers_s[] =
 TB_telemetry_topic_st tb_telemetry_topics_s[] =
 {
     {
-        .topic_name      = "heartbeat",
-        .callback        = tb_telemetry_heartbeat_callback,
+        .topic_name_p      = "heartbeat",
+        .callback_func_p        = tb_telemetry_heartbeat_callback,
         .interval_ms     = 30000u,
         .last_publish_ms = 0u,
         .enabled         = TRUE
     },
     {
-        .topic_name      = "sensors",
-        .callback        = tb_telemetry_sensors_callback,
+        .topic_name_p      = "sensors",
+        .callback_func_p        = tb_telemetry_sensors_callback,
         .interval_ms     = 100u,
         .last_publish_ms = 0u,
         .enabled         = TRUE
@@ -143,8 +143,9 @@ TB_telemetry_topic_st* TB_CBK_get_telemetry_topics( u8_t* count_p )
 /***************************************************************************************************
 **                              RPC Handlers - Getters                                            **
 ***************************************************************************************************/
-pass_fail_et TB_CBK_rpc_switch1_get_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_switch1_get_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
     (void)params_p;
 
@@ -161,8 +162,9 @@ pass_fail_et TB_CBK_rpc_switch1_get_val( const u8_t* params_p, u8_t* response_p,
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_switch2_get_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_switch2_get_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
     (void)params_p;
 
@@ -179,8 +181,9 @@ pass_fail_et TB_CBK_rpc_switch2_get_val( const u8_t* params_p, u8_t* response_p,
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_get_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_get_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
     (void)params_p;
 
@@ -199,8 +202,9 @@ pass_fail_et TB_CBK_rpc_get_sen_tx_value( const u8_t* params_p, u8_t* response_p
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_tb_get_post_time( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_tb_get_post_time( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
     (void)params_p;
 
@@ -219,8 +223,9 @@ pass_fail_et TB_CBK_rpc_tb_get_post_time( const u8_t* params_p, u8_t* response_p
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_get_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_get_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
     (void)params_p;
 
@@ -241,8 +246,9 @@ pass_fail_et TB_CBK_rpc_get_fan_speed( const u8_t* params_p, u8_t* response_p, u
 /***************************************************************************************************
 **                              RPC Handlers - Setters                                            **
 ***************************************************************************************************/
-pass_fail_et TB_CBK_rpc_switch1_set_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_switch1_set_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
 
     if( ( params_p != NULL_P ) && ( response_p != NULL_P ) && ( response_len_p != NULL_P ) )
@@ -275,8 +281,9 @@ pass_fail_et TB_CBK_rpc_switch1_set_val( const u8_t* params_p, u8_t* response_p,
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_switch2_set_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_switch2_set_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
 
     if( ( params_p != NULL_P ) && ( response_p != NULL_P ) && ( response_len_p != NULL_P ) )
@@ -309,8 +316,9 @@ pass_fail_et TB_CBK_rpc_switch2_set_val( const u8_t* params_p, u8_t* response_p,
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_set_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_set_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
 
     if( ( params_p != NULL_P ) && ( response_p != NULL_P ) && ( response_len_p != NULL_P ) )
@@ -348,8 +356,9 @@ pass_fail_et TB_CBK_rpc_set_sen_tx_value( const u8_t* params_p, u8_t* response_p
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_tb_set_post_time( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_tb_set_post_time( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
 
     if( ( params_p != NULL_P ) && ( response_p != NULL_P ) && ( response_len_p != NULL_P ) )
@@ -391,8 +400,9 @@ pass_fail_et TB_CBK_rpc_tb_set_post_time( const u8_t* params_p, u8_t* response_p
     return( result );
 }
 
-pass_fail_et TB_CBK_rpc_set_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p )
+pass_fail_et TB_CBK_rpc_set_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p )
 {
+    (void)response_size;
     pass_fail_et result = FAIL;
 
     if( ( params_p != NULL_P ) && ( response_p != NULL_P ) && ( response_len_p != NULL_P ) )
@@ -446,10 +456,10 @@ u16_t tb_telemetry_heartbeat_callback( u8_t* buffer_p, u16_t buffer_size )
 
     if( ( NULL_P != buffer_p ) && ( buffer_size > 0u ) )
     {
-        /* TIME_get_cumulative_run_time_secs() is a running counter maintained by addition, not a
+        /* TIME_MGR_get_cumulative_run_time_secs() is a running counter maintained by addition, not a
            division on the millisecond total - avoids pulling libgcc's 64-bit divide helper into
            the link just for this heartbeat field. */
-        u32_t  uptime_s = (u32_t)TIME_get_cumulative_run_time_secs();
+        u32_t  uptime_s = (u32_t)TIME_MGR_get_cumulative_run_time_secs();
         char*  p        = (char*)buffer_p;
         p = append( p, "{\"uptime\":" );     p = append_u32( p, uptime_s );
         p = append( p, ",\"heartbeat\":" );  p = append_u32( p, heartbeat_count_s );
@@ -501,7 +511,7 @@ u16_t tb_telemetry_sensors_callback( u8_t* buffer_p, u16_t buffer_size )
             u64_t         last_pub = sensor_last_publish_ms_s[idx];
             false_true_et time_ok  = FALSE;
 
-            if( ( last_pub == 0u ) || ( TIME_has_time_elapsed_ms( last_pub, TB_CBK_SENSOR_MIN_PUBLISH_INTERVAL_MS ) == TRUE ) )
+            if( ( last_pub == 0u ) || ( TIME_MGR_has_time_elapsed_ms( last_pub, TB_CBK_SENSOR_MIN_PUBLISH_INTERVAL_MS ) == TRUE ) )
             {
                 time_ok = TRUE;
             }
@@ -520,7 +530,7 @@ u16_t tb_telemetry_sensors_callback( u8_t* buffer_p, u16_t buffer_size )
                 if( TB_publish_telemetry( (const char*)buffer_p, json_len ) == PASS )
                 {
                     db_p[idx].tb_publish_pending  = FALSE;
-                    sensor_last_publish_ms_s[idx] = TIME_get_cumulative_run_time_ms();
+                    sensor_last_publish_ms_s[idx] = TIME_MGR_get_cumulative_run_time_ms();
                 }
 
                 next_sensor_s = ( idx + 1u ) % SENSOR_NET_MAX_SENSORS;

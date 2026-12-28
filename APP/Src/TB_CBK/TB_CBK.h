@@ -40,18 +40,18 @@ extern TB_telemetry_topic_st tb_telemetry_topics_s[];
 void TB_CBK_init( TB_config_st* config_p );
 
 /* RPC Callbacks - Getters (TB_rpc_handler_t signature) */
-pass_fail_et TB_CBK_rpc_switch1_get_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_switch2_get_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_get_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_tb_get_post_time( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_get_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_switch1_get_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_switch2_get_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_get_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_tb_get_post_time( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_get_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
 
 /* RPC Callbacks - Setters (TB_rpc_handler_t signature) */
-pass_fail_et TB_CBK_rpc_switch1_set_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_switch2_set_val( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_set_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_tb_set_post_time( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
-pass_fail_et TB_CBK_rpc_set_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_switch1_set_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_switch2_set_val( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_set_sen_tx_value( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_tb_set_post_time( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
+pass_fail_et TB_CBK_rpc_set_fan_speed( const u8_t* params_p, u8_t* response_p, u16_t response_size, u16_t* response_len_p );
 
 /* Get RPC handler array */
 TB_rpc_handler_entry_st* TB_CBK_get_rpc_handlers( u8_t* count_p );

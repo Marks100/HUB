@@ -50,7 +50,7 @@ static const u8_t* test_find_record( u8_t* data_p, u8_t iso_position )
     u16_t       len      = 0u;
     u16_t       i;
 
-    ERX_MGR_get_erx_heartbeat_info( data_p, &len );
+    ERX_MGR_get_erx_heartbeat_info( data_p, ERX_MGR_HB_INFO_SIZE, &len );
 
     for( i = 0u; i < len; i += ERX_MGR_HB_INFO_SLOT_SIZE )
     {
@@ -101,7 +101,7 @@ static u32_t test_heartbeat_count( u8_t iso_position )
     u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
-    return( ( record_p != NULL_P ) ? STDC_make_32bit( record_p[2u], record_p[3u], record_p[4u], record_p[5u] ) : 0u );
+    return( ( record_p != NULL_P ) ? STDC_MAKE_32BIT( record_p[2u], record_p[3u], record_p[4u], record_p[5u] ) : 0u );
 }
 /*!
 ****************************************************************************************************
@@ -120,7 +120,7 @@ static u32_t test_heartbeat_counter( u8_t iso_position )
     u8_t        data[ERX_MGR_HB_INFO_SIZE];
     const u8_t* record_p = test_find_record( data, iso_position );
 
-    return( ( record_p != NULL_P ) ? STDC_make_32bit( record_p[6u], record_p[7u], record_p[8u], record_p[9u] ) : 0u );
+    return( ( record_p != NULL_P ) ? STDC_MAKE_32BIT( record_p[6u], record_p[7u], record_p[8u], record_p[9u] ) : 0u );
 }
 
 /*!

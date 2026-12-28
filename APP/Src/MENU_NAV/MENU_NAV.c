@@ -1144,9 +1144,9 @@ STATIC void menu_nav_handle_static( const MENU_NAV_screen_st* screen_p, HMI_SH11
 STATIC void menu_nav_draw_home( void )
 {
     char  line[MENU_NAV_LINE_CHARS];
-    u8_t  sw_ver[SW_VERSION_NUM_SIZE];
+    u8_t  sw_ver[VER_SW_VERSION_NUM_SIZE];
 
-    VER_get_sw_version_num( sw_ver );
+    VER_get_sw_version_num( sw_ver, VER_SW_VERSION_NUM_SIZE );
     (void)PRINTF_snprintf( (u8_t*)line, (u16_t)sizeof( line ), "HUB v%u.%u.%u", sw_ver[0], sw_ver[1], sw_ver[2] );
     HMI_SH1106_draw_text( 1u, 0u, line, TRUE );
 
@@ -1537,7 +1537,7 @@ STATIC void menu_nav_draw_sensors( void )
            pulling in the ~700-byte __aeabi_uldivmod helper for this one call site). Safe regardless
            of magnitude: comms_lost already trips after SENSOR_NET_COMMS_LOST_TIMEOUT_SECS (30 minutes),
            so this age is never anywhere near the ~49.7 days a 32-bit ms difference can hold. */
-        u32_t       age_secs   = (u32_t)( TIME_get_cumulative_run_time_ms() - (u32_t)node_p->last_rx_time_ms ) / MSECS_PER_SEC;
+        u32_t       age_secs   = (u32_t)( TIME_MGR_get_cumulative_run_time_ms() - (u32_t)node_p->last_rx_time_ms ) / TIME_MGR_MSECS_PER_SEC;
         const char* batt_str;
 
         temp_frac = ( temp_frac < 0 ) ? (s16_t)-temp_frac : temp_frac;
@@ -2146,12 +2146,12 @@ STATIC void menu_nav_draw_rev_counter_bar( void )
 STATIC void menu_nav_draw_about( void )
 {
     char  line[MENU_NAV_LINE_CHARS];
-    u8_t  sw_ver[SW_VERSION_NUM_SIZE];
-    u8_t  hw_ver[HW_VERSION_NUM_SIZE];
+    u8_t  sw_ver[VER_SW_VERSION_NUM_SIZE];
+    u8_t  hw_ver[VER_HW_VERSION_NUM_SIZE];
 
     HMI_SH1106_draw_text( 0u, 0u, "ABOUT", FALSE );
 
-    VER_get_sw_version_num( sw_ver );
+    VER_get_sw_version_num( sw_ver, VER_SW_VERSION_NUM_SIZE );
     (void)PRINTF_snprintf( (u8_t*)line, (u16_t)sizeof( line ), "SW v%u.%u.%u", sw_ver[0], sw_ver[1], sw_ver[2] );
     HMI_SH1106_draw_text( 2u, 0u, line, FALSE );
 
@@ -2165,7 +2165,7 @@ STATIC void menu_nav_draw_about( void )
                          (unsigned int)BUILD_DATE, (unsigned int)BUILD_MONTH, (unsigned int)BUILD_YEAR );
     HMI_SH1106_draw_text( 4u, 0u, line, FALSE );
 
-    VER_get_hw_version_num( hw_ver );
+    VER_get_hw_version_num( hw_ver, VER_HW_VERSION_NUM_SIZE );
     (void)PRINTF_snprintf( (u8_t*)line, (u16_t)sizeof( line ), "HW v%u.%u", hw_ver[0], hw_ver[1] );
     HMI_SH1106_draw_text( 5u, 0u, line, FALSE );
 }
@@ -2207,7 +2207,7 @@ STATIC const GFX3D_view_st menu_nav_3d_view_s =
 STATIC void menu_nav_draw_3d( void )
 {
     GFX_target_st         target = HMI_SH1106_get_target();
-    u32_t                 now_ms = (u32_t)TIME_get_cumulative_run_time_ms();
+    u32_t                 now_ms = (u32_t)TIME_MGR_get_cumulative_run_time_ms();
     const GFX3D_model_st* model_p;
     const char*           title_p;
     GFX3D_rotation_st     rotation;

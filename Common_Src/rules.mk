@@ -87,6 +87,12 @@ CFLAGS :=  \
 	-MP \
 	-D__ASSEMBLY__ \
 
+
+# GCC 15 turns a bit by bit CRC loop into a lookup table: several KB of flash, too much for the boot images.
+# Older compilers do not know the option.
+ifneq ($(filter 15.% 16.%,$(shell $(CC) -dumpversion)),)
+    CFLAGS += -fno-optimize-crc
+endif
 # APP only, shared with the x86 test library: FAULT_MGR slot cap. APP defines no faults yet (no fault table, no
 # monitors), so the module's default of 64 slots only costs RAM. 8 is a placeholder - raise it when APP gets a real
 # fault table; init rejects a table larger than this, so it cannot silently overflow.

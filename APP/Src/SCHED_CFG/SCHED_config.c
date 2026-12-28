@@ -54,7 +54,7 @@ extern CPS_instance_st    cps_crank_instance_s;
     -------------------------------  ---------------------  ------ */
 STATIC const SCHED_entry_st app_sched_table_s[] =
 {
-	{ TIME_increment_time,            SCHED_PERIOD_10MS,     0u },
+	{ TIME_MGR_increment_time,            SCHED_PERIOD_10MS,     0u },
 	{ sched_cfg_mcp2515_tick,         SCHED_PERIOD_2MS,      0u },
 	{ sched_cfg_diag_gw_tick,         SCHED_PERIOD_2MS,      0u },
 	{ UDS_CLIENT_tick,                SCHED_PERIOD_10MS,     0u },

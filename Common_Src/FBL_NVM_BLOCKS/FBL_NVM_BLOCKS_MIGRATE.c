@@ -136,7 +136,7 @@ STATIC void fbl_fingerprint_migrate_v4_to_v5( const FBL_fingerprint_v4_blk_st* o
 /*!
 ****************************************************************************************************
 *
-*   \brief         NVM_GEN2_migrate_fn for the fingerprint block
+*   \brief         NVM_GEN2_migrate_func_t for the fingerprint block
 *
 *   \author        MS
 *

@@ -11,7 +11,7 @@
 #define SH1106_MAX_PAGES_PER_TICK       ( 2u )
 
 /* System clock in Hz - must match the CLK_STM32F1_init() profile selected in main.c
-   (currently hse8_72mhz_s: HSE 8MHz + PLLx9 = 72MHz, see CLKS/README.md) */
+   (currently CLK_STM32F1_hse8_72mhz: HSE 8MHz + PLLx9 = 72MHz, see CLKS/README.md) */
 #define SYSCLK_HZ                       ( 72000000u )
 
 /* SENT_TX bench sensor emulator (APP/Src/SENT_CFG): 1 = TIM1 and PB12 run it from boot, 0 = left
@@ -58,9 +58,9 @@
 /* The linker sections the xCOMMON modules place their data in: the names are written here and nowhere else in C. The linker scripts place
    sections of exactly these names.
      SHARED_RAM_SECTION  the SHARED_RAM region, kept across the jumps
-     APP_HEADER_SECTION  the 256-byte APP_header_st (HEADER.c): in the FBL and APP, at the start of their flash region */
+     HEADER_SECTION  the 256-byte HEADER_st (HEADER.c): in the FBL and APP, at the start of their flash region */
 #define SHARED_RAM_SECTION              ".noinit_shared"
-#define APP_HEADER_SECTION              ".app_header"
+#define HEADER_SECTION              ".app_header"
 #endif /* PROJ_CONFIG_H multiple inclusion guard */
 
 /****************************** END OF FILE *******************************************************/

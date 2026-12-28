@@ -163,8 +163,8 @@ STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_generic_block_s =
     .current_data = &app_generic_data_blk_g,
     .data_len     = sizeof( APP_generic_data_blk_st ),
     .version      = 2u,
-    .event_fn     = NULL_P,
-    .migrate_fn   = app_generic_data_migrate
+    .event_func_p     = NULL_P,
+    .migrate_func_p   = app_generic_data_migrate
 };
 
 STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_key_1_block_s =
@@ -173,8 +173,8 @@ STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_key_1_block_s =
     .current_data = &app_key_1_blk_g,
     .data_len     = sizeof( APP_key_blk_st ),
     .version      = 1u,
-    .event_fn     = NULL_P,
-    .migrate_fn   = NULL_P
+    .event_func_p     = NULL_P,
+    .migrate_func_p   = NULL_P
 };
 
 STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_key_2_block_s =
@@ -183,8 +183,8 @@ STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_key_2_block_s =
     .current_data = &app_key_2_blk_g,
     .data_len     = sizeof( APP_key_blk_st ),
     .version      = 1u,
-    .event_fn     = NULL_P,
-    .migrate_fn   = NULL_P
+    .event_func_p     = NULL_P,
+    .migrate_func_p   = NULL_P
 };
 
 STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_chassis_num_block_s =
@@ -193,8 +193,8 @@ STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_chassis_num_block_s =
     .current_data = &app_chassis_num_blk_g,
     .data_len     = sizeof( APP_chassis_num_blk_st ),
     .version      = 1u,
-    .event_fn     = NULL_P,
-    .migrate_fn   = NULL_P
+    .event_func_p     = NULL_P,
+    .migrate_func_p   = NULL_P
 };
 
 /* The write APP has accepted for the FBL to apply (VPM_CLIENT.h). All zero until one is: sequence 0 is nothing accepted. */
@@ -204,8 +204,8 @@ STATIC const NVM_GEN2_block_cfg_st app_nvm_gen2_vpm_client_block_s =
     .current_data = &app_vpm_client_blk_g,
     .data_len     = sizeof( VPM_COMMON_blk_st ),
     .version      = 1u,
-    .event_fn     = NULL_P,
-    .migrate_fn   = NULL_P
+    .event_func_p     = NULL_P,
+    .migrate_func_p   = NULL_P
 };
 
 /* Every block this image registers, in registration order - app_main() hands the table to NVM_GEN2_register_blocks() */

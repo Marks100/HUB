@@ -145,7 +145,7 @@ typedef enum
     STDC_MOD_RF_HARVESTER     = 79u,
     STDC_MOD_FGL              = 80u
 
-}STDC_A_module_id_et;
+}STDC_module_id_et;
 
 #endif // #ifndef STDC_CONFIG_H
 

@@ -42,7 +42,7 @@ typedef struct
 
 typedef struct 
 {
-    NRF24_reg_config_st* dataset;
+    const NRF24_reg_config_st* dataset_p;
     u8_t                 config_len;
 } NRF24_config_table_st;
 

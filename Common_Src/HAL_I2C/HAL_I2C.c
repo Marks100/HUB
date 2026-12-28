@@ -132,7 +132,7 @@ pass_fail_et HAL_I2C_write_registers( u8_t dev_add, u8_t reg_address, u8_t* data
 	}
 
 	I2C_GenerateSTOP( I2C1, ENABLE );
-	status = HAL_I2C_check_event( I2C_EVENT_MASTER_BYTE_TRANSMITTED );
+	/* no event to wait for after the STOP: the "byte transmitted" flags are cleared by it */
 
 	return( status );
 }
