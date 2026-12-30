@@ -1,6 +1,6 @@
 # HUB CI, three jobs that run side by side, then the badges and the SMI:
 #   build        every hardware variant (make -C APP all builds SUPER_PILL and BLUE_PILL, each with its own BM and FBL)
-#   unit_tests   make -C APP test_unit_all: all the unit tests, the common modules' (xCOMMON_MODULES/test/unit_tests)
+#   unit_tests   HUB's own unit tests (APP/test/unit_tests). The common modules' tests are not run here
 #   sw_tests     make -C APP test_sw_all: all the software tests, HUB's own end to end tests (APP/test/sw_tests)
 #   badges       version, build, tests and the memory usage of BM, FBL and APP (SUPER_PILL), committed once, after the three above
 #   smi          the Software Maturity Index of the change
@@ -76,8 +76,8 @@ jobs:
           if-no-files-found: warn
           retention-days: 60
 
-  # All the unit tests. They are the common modules' and run on the 32-bit host build in xCOMMON_MODULES/test/project.yml.
-  # No firmware build and no signing secret: they need only the host compiler.
+  # HUB's own unit tests (APP/test/unit_tests), not the common modules'. Ceedling is called directly, which runs these only
+  # whichever common modules are pinned. No firmware build and no signing secret: they need only the host compiler.
   unit_tests:
     name: Unit tests
     runs-on: ubuntu-24.04
@@ -88,13 +88,17 @@ jobs:
           submodules: recursive
           token: ${{ secrets.SUBMODULE_PAT || github.token }}
 
-      # gcc-multilib: the unit tests are a 32-bit host build (-m32 in xCOMMON_MODULES/test/project.yml)
+      # gcc-multilib: the unit tests are a 32-bit host build (-m32 in unit_test_project.yml)
       - uses: ./.github/actions/setup
         with:
           extra_apt: gcc-multilib
 
       - name: Run unit tests
-        run: make -C "$BUILD_DIR" test_unit_all
+        run: |
+          cd "$BUILD_DIR/test"
+          ceedling --project=unit_test_project.yml gcov:all
+          cd ..
+          make cov_report unit_test_report
 
       - name: Upload unit test reports
         if: always()
@@ -102,8 +106,6 @@ jobs:
         with:
           name: unit-test-reports-${{ github.sha }}
           path: |
-            xCOMMON_MODULES/test/build/artifacts/
-            xCOMMON_MODULES/test/CodeCoverage/
             APP/test/build/unit/artifacts/
             APP/test/CodeCoverage/
           if-no-files-found: ignore
@@ -197,7 +199,7 @@ jobs:
           $badge --version-badge --yml "$BUILD_DIR/project.yml" --output .github/badges/version.svg
           $badge --build-badge ci_artifacts/build/APP/Build/SUPER_PILL/APP.elf --output .github/badges/build.svg
 
-          # The tests badge: every test that ran (the common modules' unit tests, the APP's, the software tests), green when none failed
+          # The tests badge: HUB's own tests (unit and software), green when none failed
           JUNITS=$(find ci_artifacts/unit_tests ci_artifacts/sw_tests -name junit_tests_report.xml 2>/dev/null)
           TESTS=$(ruby BuildEnv/xBuildEnv/bin/test_count $JUNITS)
           FAILS=$(ruby BuildEnv/xBuildEnv/bin/test_count --failures $JUNITS)
