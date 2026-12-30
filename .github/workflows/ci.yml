@@ -1,6 +1,5 @@
 # HUB CI, three jobs that run side by side, then the badges and the SMI:
-#   build        every hardware variant (make -C APP all builds SUPER_PILL and BLUE_PILL, each with its own BM and FBL),
-#                then the function documentation
+#   build        every hardware variant (make -C APP all builds SUPER_PILL and BLUE_PILL, each with its own BM and FBL)
 #   unit_tests   make -C APP test_unit_all: all the unit tests, the common modules' (xCOMMON_MODULES/test/unit_tests)
 #   sw_tests     make -C APP test_sw_all: all the software tests, HUB's own end to end tests (APP/test/sw_tests)
 #   badges       version, build, tests and the memory usage of BM, FBL and APP (SUPER_PILL), committed once, after the three above
@@ -9,7 +8,8 @@
 # This is the whole workflow in the repo, like MaxRx and Robak. The shared version in the build_env repo
 # (.github/workflows/embedded-ci.yml) is a private repo's workflow, which a public repo such as HUB cannot call.
 #
-# The first three gate the run, and a release needs all three. The function docs, the badges and the SMI are reported but do not fail it.
+# The first three gate the run, and a release needs all three. The badges and the SMI are reported but do not fail it. A release also
+# makes the function docs, which cannot fail it either.
 name: CI
 
 on:
@@ -74,24 +74,6 @@ jobs:
             FBL/Build/**/*.hex
             FBL/Build/**/memory_analysis.csv
           if-no-files-found: warn
-          retention-days: 60
-
-      - name: Generate function documentation
-        if: always()
-        continue-on-error: true
-        run: |
-          make -C "$BUILD_DIR" doc_functions
-          mkdir -p function_docs
-          find APP/Src Common_Src xCOMMON_MODULES/Src -name '*_Documentation.html' -exec cp {} function_docs/ \; 2>/dev/null || true
-          echo "Collected $(ls function_docs/*.html 2>/dev/null | wc -l) doc files"
-
-      - name: Upload function documentation
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: function-documentation-${{ github.sha }}
-          path: function_docs/
-          if-no-files-found: ignore
           retention-days: 60
 
   # All the unit tests. They are the common modules' and run on the 32-bit host build in xCOMMON_MODULES/test/project.yml.
@@ -335,3 +317,20 @@ jobs:
           files: release_assets/*
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Releases only (it is slow), and after the release itself, so that a failure here does not hold the release back
+      - name: Generate function documentation
+        continue-on-error: true
+        run: |
+          make -C "$BUILD_DIR" doc_functions
+          mkdir -p function_docs
+          find APP/Src Common_Src xCOMMON_MODULES/Src -name '*_Documentation.html' -exec cp {} function_docs/ \; 2>/dev/null || true
+          echo "Collected $(ls function_docs/*.html 2>/dev/null | wc -l) doc files"
+
+      - name: Upload function documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: function-documentation-${{ github.sha }}
+          path: function_docs/
+          if-no-files-found: ignore
+          retention-days: 60
